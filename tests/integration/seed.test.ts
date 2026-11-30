@@ -13,6 +13,7 @@ import { schema, type Db } from "../../src/server/db/client";
 import { DEMO_PASSWORD, seedDemo } from "../../src/server/db/seed";
 import { login } from "../../src/server/services/auth";
 import { verifyAuditChain } from "../../src/server/services/audit";
+import { getTransparency } from "../../src/server/services/transparency";
 import { publicVerify } from "../../src/server/services/verify";
 import { createTestDb } from "../helpers/test-db";
 
@@ -75,6 +76,44 @@ describe("seedDemo", () => {
 
   it("keeps the audit chain valid", async () => {
     expect((await verifyAuditChain(db)).ok).toBe(true);
+  });
+
+  it("publishes transparency stats only for groups with >= k distinct registered candidates", async () => {
+    const t = await getTransparency(db);
+    expect(t.byCompanyRole.some((g) => g.stats !== "NOT_ENOUGH_DATA")).toBe(true);
+    expect(t.byCompanyRole.some((g) => g.stats === "NOT_ENOUGH_DATA")).toBe(true);
+
+    const acmeSwe = t.byCompanyRole.find(
+      (g) => g.company === "Acme Technologies" && g.role === "software engineer",
+    );
+    expect(acmeSwe).toBeDefined();
+    expect(acmeSwe!.stats).not.toBe("NOT_ENOUGH_DATA");
+
+    const globexSwe = t.byCompanyRole.find(
+      (g) => g.company === "Globex Systems" && g.role === "software engineer",
+    );
+    expect(globexSwe).toBeDefined();
+    expect(globexSwe!.stats).not.toBe("NOT_ENOUGH_DATA");
+
+    const acmeAnalyst = t.byCompanyRole.find(
+      (g) => g.company === "Acme Technologies" && g.role === "data analyst",
+    );
+    expect(acmeAnalyst).toEqual({
+      company: "Acme Technologies",
+      role: "data analyst",
+      verifiedOffers: 5,
+      stats: "NOT_ENOUGH_DATA",
+    });
+
+    const acmePm = t.byCompanyRole.find(
+      (g) => g.company === "Acme Technologies" && g.role === "product manager",
+    );
+    expect(acmePm?.stats).toBe("NOT_ENOUGH_DATA");
+
+    const globexQa = t.byCompanyRole.find(
+      (g) => g.company === "Globex Systems" && g.role === "qa engineer",
+    );
+    expect(globexQa?.stats).toBe("NOT_ENOUGH_DATA");
   });
 });
 

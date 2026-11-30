@@ -109,3 +109,61 @@ it("suppresses compensation when many offers belong to fewer than k distinct can
   expect(compared.every((o) => o.roleMedian === "NOT_ENOUGH_DATA")).toBe(true);
   expect(JSON.stringify(group)).not.toContain("9876543");
 });
+
+it("uses one latest verified offer per distinct contributor for transparency and compare stats", async () => {
+  const { schema } = await import("../../src/server/db/client");
+  const { getTransparency, getCompare } = await import("../../src/server/services/transparency");
+  const gamma = await f.makeOrg(f.db, { status: "VERIFIED", legalName: "Gamma Works" });
+  const candidates = await Promise.all(Array.from({ length: 5 }, () => f.makeUser(f.db)));
+  const latestCtcs = [400_000, 600_000, 800_000, 1_100_000, 1_300_000];
+
+  await f.db.insert(schema.offers).values([
+    ...candidates.map((cand, i) => ({
+      publicCode: `LATEST-BASE-${i}`,
+      orgId: gamma.id,
+      candidateId: cand.id,
+      candidateEmail: cand.email,
+      roleTitle: "staff-engineer",
+      normalizedRole: "staff-engineer",
+      ctcTotal: latestCtcs[i]!,
+      ctcFixed: Math.round(latestCtcs[i]! * 0.8),
+      ctcVariable: latestCtcs[i]! - Math.round(latestCtcs[i]! * 0.8),
+      verificationStatus: "VERIFIED" as const,
+      source: "ISSUED" as const,
+      createdAt: new Date("2026-06-10T00:00:00Z"),
+    })),
+    ...Array.from({ length: 5 }, (_, i) => ({
+      publicCode: `LATEST-EXTRA-${i}`,
+      orgId: gamma.id,
+      candidateId: candidates[0]!.id,
+      candidateEmail: candidates[0]!.email,
+      roleTitle: "staff-engineer",
+      normalizedRole: "staff-engineer",
+      ctcTotal: 50_000_000 + i * 1_000_000,
+      ctcFixed: 40_000_000,
+      ctcVariable: 10_000_000 + i * 1_000_000,
+      verificationStatus: "VERIFIED" as const,
+      source: "ISSUED" as const,
+      createdAt: new Date(`2026-06-0${i + 1}T00:00:00Z`),
+    })),
+  ]);
+
+  const group = (await getTransparency(f.db)).byCompanyRole.find(
+    (g) => g.company === "Gamma Works" && g.role === "staff-engineer",
+  );
+  expect(group).toEqual({
+    company: "Gamma Works",
+    role: "staff-engineer",
+    verifiedOffers: 10,
+    stats: {
+      median: 800_000,
+      bands: { below5L: 1, "5to10L": 2, "10to20L": 2, "20LPlus": 0 },
+    },
+  });
+
+  const compared = (await getCompare(f.db, f.login(candidates[0]!))).offers.filter(
+    (o) => o.role === "staff-engineer",
+  );
+  expect(compared).toHaveLength(6);
+  expect(compared.every((o) => o.roleMedian === 800_000)).toBe(true);
+});

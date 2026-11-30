@@ -43,6 +43,10 @@ const PERSON: Array<[string, string, Role]> = [
   ["Meera Das", "meera@students.example", "CANDIDATE"],
   ["Kabir Khan", "kabir@students.example", "CANDIDATE"],
   ["Nisha Patel", "nisha@students.example", "CANDIDATE"],
+  ["Vikram Kulkarni", "vikram@students.example", "CANDIDATE"],
+  ["Ananya Deshmukh", "ananya@students.example", "CANDIDATE"],
+  ["Rohan Bhatia", "rohan@students.example", "CANDIDATE"],
+  ["Kavya Reddy", "kavya@students.example", "CANDIDATE"],
   ["Tara Joshi", "student@sample-college.example", "CANDIDATE"],
 ];
 const ORGS = [
@@ -57,7 +61,7 @@ const ORGS = [
     "recruiter@quickhire.example",
   ],
 ] as const;
-// [org, role, count, base CTC]: >= 5 verified shows real stats, fewer is suppressed (k = 5).
+// [org, role, count, base CTC]: >= 5 distinct registered candidates shows real stats, fewer is suppressed (k = 5).
 const GROUPS = [
   ["acme", "Software Engineer", 5, 1_200_000],
   ["acme", "Data Analyst", 5, 900_000],
@@ -74,7 +78,14 @@ const NAMED: Record<string, string> = {
   "globex|QA Engineer|0": "meera@students.example",
   "globex|QA Engineer|1": "kabir@students.example",
   "acme|Software Engineer|0": "nisha@students.example",
+  "acme|Software Engineer|1": "vikram@students.example",
+  "acme|Software Engineer|2": "ananya@students.example",
+  "acme|Software Engineer|3": "rohan@students.example",
+  "acme|Software Engineer|4": "kavya@students.example",
   "globex|Software Engineer|2": "nisha@students.example",
+  "globex|Software Engineer|3": "vikram@students.example",
+  "globex|Software Engineer|4": "ananya@students.example",
+  "globex|Software Engineer|5": "rohan@students.example",
   "quickhire|Data Entry Executive|0": "meera@students.example",
 };
 const LIFECYCLE: Record<string, "ACCEPTED" | "DECLINED" | "WITHDRAWN" | "JOINED"> = {

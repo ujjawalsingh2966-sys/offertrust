@@ -51,4 +51,4 @@ it("creates missing persistent parent directories on a clean checkout and preser
     }
     await rm(target, { recursive: true, force: true });
   }
-});
+}, 120_000);

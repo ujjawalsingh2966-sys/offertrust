@@ -26,7 +26,7 @@ export default async function TransparencyPage() {
     <>
       <PageHeader
         title="Transparency"
-        description={`Aggregate figures from verified offers. A company and role with fewer than ${env.K_THRESHOLD} verified offers shows "Not enough data" so no one's pay can be inferred.`}
+        description={`Aggregate figures from verified offers, using one latest verified offer per candidate. A company and role with fewer than ${env.K_THRESHOLD} distinct registered candidates shows "Not enough data" so no one's pay can be inferred.`}
       />
       <Card aria-labelledby="totals" className="mb-8">
         <h2 id="totals" className="text-xl font-bold">
@@ -73,7 +73,8 @@ export default async function TransparencyPage() {
           >
             <table className="w-full border-collapse text-left">
               <caption className="p-3 text-left font-semibold">
-                Share of offers in each CTC band, with counts
+                Share of distinct candidates&apos; latest verified offers in each CTC band, with
+                counts
               </caption>
               <thead>
                 <tr className="border-y border-border">
@@ -88,23 +89,28 @@ export default async function TransparencyPage() {
                 </tr>
               </thead>
               <tbody>
-                {stats.map(({ g, s }) => (
-                  <tr key={`${g.company}|${g.role}`} className="border-b border-border">
-                    <th scope="row" className="px-3 py-2 font-semibold">
-                      {g.company}, {g.role}
-                    </th>
-                    {BANDS.map(([k]) => (
-                      <td key={k} className="px-3 py-2">
-                        <span
-                          className="block h-2 rounded-sm bg-primary"
-                          style={{ width: `${(s.bands[k] / g.verifiedOffers) * 100}%` }}
-                          aria-hidden="true"
-                        />
-                        {s.bands[k]} of {g.verifiedOffers}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
+                {stats.map(({ g, s }) => {
+                  const bandTotal = BANDS.reduce((sum, [key]) => sum + s.bands[key], 0);
+                  return (
+                    <tr key={`${g.company}|${g.role}`} className="border-b border-border">
+                      <th scope="row" className="px-3 py-2 font-semibold">
+                        {g.company}, {g.role}
+                      </th>
+                      {BANDS.map(([k]) => (
+                        <td key={k} className="px-3 py-2">
+                          <span
+                            className="block h-2 rounded-sm bg-primary"
+                            style={{
+                              width: `${bandTotal === 0 ? 0 : (s.bands[k] / bandTotal) * 100}%`,
+                            }}
+                            aria-hidden="true"
+                          />
+                          {s.bands[k]} of {bandTotal}
+                        </td>
+                      ))}
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

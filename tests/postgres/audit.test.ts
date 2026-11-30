@@ -25,6 +25,34 @@ beforeAll(async () => {
 });
 afterAll(() => pool.end());
 
+async function assertAuditHeadMatches(expectedCount: number) {
+  const { rows: eventStats } = await pool.query<{
+    max_seq: number;
+    latest_hash: string;
+    total: number;
+  }>(
+    `select
+       max(seq)::int as max_seq,
+       (select hash from audit_events order by seq desc limit 1) as latest_hash,
+       count(*)::int as total
+     from audit_events`,
+  );
+  const { rows: headRows } = await pool.query<{
+    last_seq: number;
+    head_hash: string;
+    event_count: number;
+  }>(
+    "select last_seq::int as last_seq, head_hash, event_count::int as event_count from audit_head where id = 1",
+  );
+  expect(headRows).toHaveLength(1);
+  expect(headRows[0]).toEqual({
+    last_seq: eventStats[0]!.max_seq,
+    head_hash: eventStats[0]!.latest_hash,
+    event_count: expectedCount,
+  });
+  expect(eventStats[0]!.total).toBe(expectedCount);
+}
+
 it("serializes audit appends across distinct PostgreSQL connections without a fork", async () => {
   const connections = await Promise.all(Array.from({ length: 8 }, () => pool.connect()));
   try {
@@ -51,6 +79,7 @@ it("serializes audit appends across distinct PostgreSQL connections without a fo
   expect(await verifyAuditChain(db)).toMatchObject({ ok: true, count: 8 });
   const { rows } = await pool.query("select count(distinct prev_hash)::int as n from audit_events");
   expect(rows[0].n).toBe(8);
+  await assertAuditHeadMatches(8);
 });
 
 it("rolls back the business write and audit together", async () => {
@@ -62,6 +91,7 @@ it("rolls back the business write and audit together", async () => {
     }),
   ).rejects.toThrow("abort business write");
   expect(await verifyAuditChain(db)).toMatchObject({ ok: true, count: 8 });
+  await assertAuditHeadMatches(8);
   expect(
     (await pool.query("select count(*)::int as n from institutions where name = 'Must roll back'"))
       .rows[0].n,
@@ -75,5 +105,22 @@ it("database triggers reject UPDATE, DELETE and TRUNCATE", async () => {
     "truncate audit_events",
   ])
     await expect(pool.query(query)).rejects.toThrow(/append-only/);
+  for (const query of ["delete from audit_head", "truncate audit_head"])
+    await expect(pool.query(query)).rejects.toThrow(/audit_head cannot be deleted or truncated/);
   expect(await verifyAuditChain(db)).toMatchObject({ ok: true, count: 8 });
+  await assertAuditHeadMatches(8);
+});
+
+it("detects tail-row deletion when audit_events triggers are disabled", async () => {
+  const { rows } = await pool.query<{ seq: number }>(
+    "select seq::int as seq from audit_events order by seq desc limit 1",
+  );
+  const tailSeq = rows[0]!.seq;
+  await pool.query("alter table audit_events disable trigger user");
+  try {
+    await pool.query("delete from audit_events where seq = $1", [tailSeq]);
+  } finally {
+    await pool.query("alter table audit_events enable trigger user");
+  }
+  expect(await verifyAuditChain(db)).toEqual({ ok: false, brokenSeq: tailSeq });
 });

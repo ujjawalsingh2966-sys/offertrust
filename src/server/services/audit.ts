@@ -1,5 +1,5 @@
-import { asc, desc, sql } from "drizzle-orm";
-import { auditEvents } from "../db/schema/audit";
+import { asc, desc, eq, sql } from "drizzle-orm";
+import { auditEvents, auditHead } from "../db/schema/audit";
 import type { Db, Tx } from "../db/client";
 import { AppError } from "../http/errors";
 import type { SessionUser } from "./session";
@@ -51,30 +51,82 @@ export async function appendAudit(tx: Tx | Db, e: AuditInput): Promise<void> {
     .orderBy(desc(auditEvents.seq))
     .limit(1);
   const prevHash = head?.hash ?? GENESIS_HASH;
-  await tx.insert(auditEvents).values({
-    ...fields,
-    prevHash,
-    hash: computeEventHash(prevHash, fields),
-  });
+  const [inserted] = await tx
+    .insert(auditEvents)
+    .values({
+      ...fields,
+      prevHash,
+      hash: computeEventHash(prevHash, fields),
+    })
+    .returning({ seq: auditEvents.seq, hash: auditEvents.hash });
+  if (!inserted) throw new Error("Failed to insert audit event");
+  const updatedAt = new Date();
+  await tx
+    .insert(auditHead)
+    .values({
+      id: 1,
+      lastSeq: inserted.seq,
+      headHash: inserted.hash,
+      eventCount: 1,
+      updatedAt,
+    })
+    .onConflictDoUpdate({
+      target: auditHead.id,
+      set: {
+        lastSeq: inserted.seq,
+        headHash: inserted.hash,
+        eventCount: sql`${auditHead.eventCount} + 1`,
+        updatedAt,
+      },
+    });
 }
 
 export async function verifyAuditChain(db: Db): Promise<ChainResult> {
-  const rows = await db.select().from(auditEvents).orderBy(asc(auditEvents.seq));
-  return verifyChain(
-    rows.map((r) => ({
-      seq: r.seq,
-      prevHash: r.prevHash,
-      hash: r.hash,
-      fields: {
-        actorId: r.actorId,
-        actorRole: r.actorRole,
-        action: r.action,
-        targetType: r.targetType,
-        targetId: r.targetId,
-        metadata: r.metadata,
-      },
-    })),
-  );
+  return db.transaction(async (tx) => {
+    // Serialize verification against concurrent appends so rows and audit_head are read consistently.
+    await tx.execute(sql`select pg_advisory_xact_lock(${AUDIT_LOCK_KEY})`);
+    const rows = await tx.select().from(auditEvents).orderBy(asc(auditEvents.seq));
+    const result = verifyChain(
+      rows.map((r) => ({
+        seq: r.seq,
+        prevHash: r.prevHash,
+        hash: r.hash,
+        fields: {
+          actorId: r.actorId,
+          actorRole: r.actorRole,
+          action: r.action,
+          targetType: r.targetType,
+          targetId: r.targetId,
+          metadata: r.metadata,
+        },
+      })),
+    );
+    if (!result.ok) return result;
+
+    const [head] = await tx.select().from(auditHead).where(eq(auditHead.id, 1));
+    if (
+      rows.length === 0 &&
+      (!head || (head.eventCount === 0 && head.lastSeq === 0 && head.headHash === GENESIS_HASH))
+    ) {
+      return { ok: true, count: 0, headHash: GENESIS_HASH };
+    }
+    if (rows.length > 0 && !head) {
+      return { ok: false, brokenSeq: rows[rows.length - 1]!.seq };
+    }
+    if (head) {
+      const actualLastSeq = rows.at(-1)?.seq ?? 0;
+      const actualHeadHash = rows.at(-1)?.hash ?? GENESIS_HASH;
+      const actualCount = rows.length;
+      if (
+        head.lastSeq !== actualLastSeq ||
+        head.headHash !== actualHeadHash ||
+        head.eventCount !== actualCount
+      ) {
+        return { ok: false, brokenSeq: Math.max(head.lastSeq, actualLastSeq, 1) };
+      }
+    }
+    return result;
+  });
 }
 
 /** Bounded admin-only audit listing, excluding arbitrary event metadata and private business data. */

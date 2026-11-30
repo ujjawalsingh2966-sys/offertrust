@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { decodeKey32, decrypt, encrypt } from "../../src/server/security/crypto";
 
@@ -41,5 +42,47 @@ describe("crypto", () => {
     expect(decodeKey32(key.toString("base64")).equals(key)).toBe(true);
     expect(decodeKey32(key.toString("hex")).equals(key)).toBe(true);
     expect(() => decodeKey32("short")).toThrow();
+  });
+
+  // Property 12: Document encryption round trip and tamper detection
+  it("property: round-trips arbitrary payloads and rejects tampered bytes or wrong key", () => {
+    const keyArb = fc.uint8Array({ minLength: 32, maxLength: 32 });
+    fc.assert(
+      fc.property(
+        fc.uint8Array({ minLength: 0, maxLength: 4096 }),
+        keyArb,
+        keyArb,
+        fc.nat(),
+        (payload, keyBytes, otherBytes, pick) => {
+          const k = Buffer.from(keyBytes);
+          const wrongKey = Buffer.from(otherBytes);
+          fc.pre(!wrongKey.equals(k));
+
+          const enc = encrypt(payload, k);
+          expect(enc.iv).toHaveLength(12);
+          expect(enc.tag).toHaveLength(16);
+          expect(decrypt(enc, k).equals(Buffer.from(payload))).toBe(true);
+
+          const bad = [
+            () => decrypt(enc, wrongKey),
+            () => decrypt({ ...enc, iv: flip(enc.iv, pick % enc.iv.length) }, k),
+            () => decrypt({ ...enc, tag: flip(enc.tag, pick % enc.tag.length) }, k),
+            ...(enc.ciphertext.length > 0
+              ? [
+                  () =>
+                    decrypt(
+                      { ...enc, ciphertext: flip(enc.ciphertext, pick % enc.ciphertext.length) },
+                      k,
+                    ),
+                ]
+              : []),
+          ];
+          for (const attempt of bad) {
+            expect(attempt).toThrow("Document could not be decrypted");
+          }
+        },
+      ),
+      { numRuns: 100 },
+    );
   });
 });

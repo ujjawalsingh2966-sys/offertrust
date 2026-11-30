@@ -10,8 +10,10 @@ import { GET as compare } from "../../src/app/api/compare/route";
 import { GET as coordDash } from "../../src/app/api/coordinator/dashboard/route";
 import { GET as transparency } from "../../src/app/api/transparency/route";
 import { appendAudit } from "../../src/server/services/audit";
+import { getCoordinatorDashboard } from "../../src/server/services/dashboards";
 import { cases } from "../security/matrix/dash";
 import { dashFixture, NAMES } from "../helpers/dash-fixture";
+import { makeInstitution } from "../helpers/test-db";
 
 let f: Awaited<ReturnType<typeof dashFixture>>;
 beforeAll(async () => {
@@ -135,5 +137,34 @@ describe("role checks", () => {
       if (Array.isArray(roles) && roles.includes(role)) expect(status).toBe(200);
       else expect(status).toBe(403);
     }
+  });
+});
+
+describe("coordinator dashboard distinct-candidate suppression", () => {
+  it("suppresses a group when 1 student holds k verified offers at the same company and role", async () => {
+    const inst = await makeInstitution(f.db);
+    const coord = f.login(
+      await f.makeUser(f.db, { role: "PLACEMENT_COORDINATOR", institutionId: inst.id }),
+    );
+    const stud = await f.makeUser(f.db, { institutionId: inst.id });
+    for (let i = 0; i < 5; i++) {
+      await f.offer(f.db, {
+        org: f.alpha,
+        cand: stud,
+        role: "repeat-role",
+        status: "VERIFIED",
+        ctc: 7_654_321 + i * 1000,
+      });
+    }
+    const dash = await getCoordinatorDashboard(f.db, coord, 5);
+    expect(dash.compensation).toEqual([
+      {
+        company: "Alpha Corp",
+        role: "repeat-role",
+        verifiedOffers: 5,
+        stats: "NOT_ENOUGH_DATA",
+      },
+    ]);
+    expect(JSON.stringify(dash)).not.toContain("7654321");
   });
 });

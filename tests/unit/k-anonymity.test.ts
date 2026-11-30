@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import fc from "fast-check";
-import { suppressSmallGroups } from "../../src/server/domain/k-anonymity";
+import {
+  latestOfferPerContributor,
+  suppressSmallGroups,
+} from "../../src/server/domain/k-anonymity";
 
 const L = 100_000;
 
@@ -67,4 +70,81 @@ it("property: all populations below k suppress salaries, independent of their am
     ),
     { numRuns: 200 },
   );
+});
+
+describe("latestOfferPerContributor", () => {
+  it("skips null candidateId or ctcTotal and handles empty input", () => {
+    expect(latestOfferPerContributor([])).toEqual([]);
+    expect(
+      latestOfferPerContributor([
+        { candidateId: null, ctcTotal: 1_000_000, createdAt: "2026-01-01T00:00:00Z", id: "1" },
+        { candidateId: "c1", ctcTotal: null, createdAt: "2026-01-01T00:00:00Z", id: "2" },
+      ]),
+    ).toEqual([]);
+  });
+
+  it("keeps one latest offer per contributor by (createdAt desc, id desc) across Date and string", () => {
+    const rows = [
+      {
+        candidateId: "c1",
+        ctcTotal: 900_000,
+        createdAt: new Date("2026-01-01T00:00:00Z"),
+        id: "z",
+      },
+      { candidateId: "c1", ctcTotal: 1_500_000, createdAt: "2026-01-05T00:00:00Z", id: "a" },
+      { candidateId: "c2", ctcTotal: 700_000, createdAt: "2026-01-03T00:00:00Z", id: "id-1" },
+      {
+        candidateId: "c2",
+        ctcTotal: 800_000,
+        createdAt: new Date("2026-01-03T00:00:00Z"),
+        id: "id-9",
+      },
+      { candidateId: null, ctcTotal: 9_999_999, createdAt: "2026-01-10T00:00:00Z", id: "null" },
+    ] as const;
+    expect(latestOfferPerContributor(rows)).toEqual([1_500_000, 800_000]);
+    expect(latestOfferPerContributor([...rows].reverse())).toEqual([1_500_000, 800_000]);
+  });
+
+  it("property: selects exactly one latest eligible offer per contributor regardless of row order", () => {
+    const idArb = fc.constantFrom("c1", "c2", "c3", "c4", "c5", "c6");
+    const tsArb = fc.integer({ min: 1_700_000_000_000, max: 1_800_000_000_000 });
+    const rowArb = fc
+      .record({
+        candidateId: fc.option(idArb, { nil: null }),
+        ctcTotal: fc.option(fc.integer({ min: 1, max: 100_000_000 }), { nil: null }),
+        ms: tsArb,
+        asIso: fc.boolean(),
+        id: fc.uuid(),
+      })
+      .map(({ candidateId, ctcTotal, ms, asIso, id }) => ({
+        candidateId,
+        ctcTotal,
+        createdAt: asIso ? new Date(ms).toISOString() : new Date(ms),
+        id,
+      }));
+
+    fc.assert(
+      fc.property(fc.array(rowArb, { maxLength: 40 }), (rows) => {
+        const snapshot = rows.map((r) => ({ ...r }));
+        const out = latestOfferPerContributor(rows);
+        expect(rows).toEqual(snapshot);
+
+        const expected = new Map<string, { ms: number; id: string; ctc: number }>();
+        for (const r of rows) {
+          if (r.candidateId == null || r.ctcTotal == null) continue;
+          const ms = r.createdAt instanceof Date ? r.createdAt.getTime() : Date.parse(r.createdAt);
+          const cur = expected.get(r.candidateId);
+          if (!cur || ms > cur.ms || (ms === cur.ms && r.id > cur.id)) {
+            expected.set(r.candidateId, { ms, id: r.id, ctc: r.ctcTotal });
+          }
+        }
+        expect(out).toHaveLength(expected.size);
+        expect(latestOfferPerContributor([...rows].reverse())).toEqual(out);
+        expect([...out].sort((a, b) => a - b)).toEqual(
+          [...expected.values()].map((e) => e.ctc).sort((a, b) => a - b),
+        );
+      }),
+      { numRuns: 200 },
+    );
+  });
 });

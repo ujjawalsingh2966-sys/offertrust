@@ -1,3 +1,4 @@
+import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { formatIndianRupees, parseIndianRupees } from "../../src/server/domain/money";
 
@@ -66,6 +67,19 @@ describe("parseIndianRupees", () => {
     }
     expect(parseIndianRupees(formatIndianRupees(Number.MAX_SAFE_INTEGER))).toBe(
       Number.MAX_SAFE_INTEGER,
+    );
+  });
+
+  // Property 5: Indian rupee amount round trip
+  it("property: round-trips arbitrary non-negative safe integers with Indian grouping", () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 0, max: Number.MAX_SAFE_INTEGER }), (amount) => {
+        const formatted = formatIndianRupees(amount);
+        expect(formatted).toMatch(/^₹(\d{1,2},)*\d{1,3}$/);
+        expect(formatted).toMatch(/^₹(?:\d{1,3}|\d{1,2},(?:\d{2},)*\d{3})$/);
+        expect(parseIndianRupees(formatted)).toBe(amount);
+      }),
+      { numRuns: 200 },
     );
   });
 });

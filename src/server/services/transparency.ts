@@ -4,7 +4,11 @@ import { auditEvents } from "../db/schema/audit";
 import { blacklistEntries, fraudReports } from "../db/schema/fraud";
 import { offers } from "../db/schema/offers";
 import { organizations } from "../db/schema/organizations";
-import { suppressSmallGroups, type GroupStats } from "../domain/k-anonymity";
+import {
+  latestOfferPerContributor,
+  suppressSmallGroups,
+  type GroupStats,
+} from "../domain/k-anonymity";
 import { AppError } from "../http/errors";
 import type { SessionUser } from "./session";
 import { expireStaleOffers } from "./offers";
@@ -22,7 +26,13 @@ export const verified = and(
 
 /** Turns (company, role, ctcs[]) rows into rows whose compensation is suppressed below k. */
 export function toGroupRows(
-  rows: Array<{ company: string; role: string; ctcs: number[]; contributors?: number }>,
+  rows: Array<{
+    company: string;
+    role: string;
+    ctcs: number[];
+    verifiedOffers?: number;
+    contributors?: number;
+  }>,
   k: number,
 ): GroupRow[] {
   const stats = suppressSmallGroups(
@@ -32,10 +42,42 @@ export function toGroupRows(
   return rows.map((r, i) => ({
     company: r.company,
     role: r.role,
-    verifiedOffers: r.ctcs.length,
+    verifiedOffers: r.verifiedOffers ?? r.ctcs.length,
     stats:
       r.contributors !== undefined && r.contributors < k ? "NOT_ENOUGH_DATA" : stats[String(i)]!,
   }));
+}
+
+export type GroupOfferRow = {
+  groupKey: string;
+  company: string;
+  role: string;
+  candidateId: string | null;
+  ctcTotal: number | null;
+  createdAt: Date | string;
+  id: string;
+};
+
+/** Groups verified offers and computes k-anonymous stats from one latest offer per distinct contributor. */
+export function summarizeOfferGroups(rows: readonly GroupOfferRow[], k: number): GroupRow[] {
+  const grouped = new Map<string, { company: string; role: string; rows: GroupOfferRow[] }>();
+  for (const row of rows) {
+    let entry = grouped.get(row.groupKey);
+    if (!entry) {
+      entry = { company: row.company, role: row.role, rows: [] };
+      grouped.set(row.groupKey, entry);
+    }
+    entry.rows.push(row);
+  }
+  return toGroupRows(
+    [...grouped.values()].map((g) => ({
+      company: g.company,
+      role: g.role,
+      verifiedOffers: g.rows.length,
+      ctcs: latestOfferPerContributor(g.rows),
+    })),
+    k,
+  );
 }
 
 export async function getTransparency(db: Db, k = 5) {
@@ -43,16 +85,18 @@ export async function getTransparency(db: Db, k = 5) {
   const [groups, [offerTotal], [orgTotal], [blacklisted], [reports], [head]] = await Promise.all([
     db
       .select({
+        orgId: offers.orgId,
         company: organizations.legalName,
         role: roleExpr,
-        ctcs: sql<number[]>`array_agg(${offers.ctcTotal})`,
-        contributors: sql<number>`count(distinct ${offers.candidateId})::int`,
+        candidateId: offers.candidateId,
+        ctcTotal: offers.ctcTotal,
+        createdAt: offers.createdAt,
+        id: offers.id,
       })
       .from(offers)
       .innerJoin(organizations, eq(offers.orgId, organizations.id))
       .where(verified)
-      .groupBy(organizations.id, organizations.legalName, roleExpr)
-      .orderBy(organizations.legalName, roleExpr),
+      .orderBy(organizations.legalName, roleExpr, offers.orgId),
     db.select({ n: count }).from(offers).where(eq(offers.verificationStatus, "VERIFIED")),
     db.select({ n: count }).from(organizations).where(eq(organizations.status, "VERIFIED")),
     db
@@ -72,7 +116,10 @@ export async function getTransparency(db: Db, k = 5) {
   ]);
   return {
     generatedAt: new Date().toISOString(),
-    byCompanyRole: toGroupRows(groups, k),
+    byCompanyRole: summarizeOfferGroups(
+      groups.map((r) => ({ ...r, groupKey: `${r.orgId}\0${r.role}` })),
+      k,
+    ),
     totals: {
       verifiedOffers: offerTotal!.n,
       organizations: orgTotal!.n,
@@ -105,14 +152,15 @@ export async function getCompare(db: Db, actor: SessionUser, k = 5) {
   const pool = await db
     .select({
       role: roleExpr,
-      ctcs: sql<number[]>`array_agg(${offers.ctcTotal})`,
-      contributors: sql<number>`count(distinct ${offers.candidateId})::int`,
+      candidateId: offers.candidateId,
+      ctcTotal: offers.ctcTotal,
+      createdAt: offers.createdAt,
+      id: offers.id,
     })
     .from(offers)
-    .where(and(verified, inArray(roleExpr, roles)))
-    .groupBy(roleExpr);
-  const stats = toGroupRows(
-    pool.map((p) => ({ company: "", ...p })),
+    .where(and(verified, inArray(roleExpr, roles)));
+  const stats = summarizeOfferGroups(
+    pool.map((p) => ({ ...p, groupKey: p.role, company: "" })),
     k,
   );
   const medianOf = (role: string) => {

@@ -369,8 +369,9 @@ Hosting, database, migrations and the post-deploy smoke check are described in [
 - Public verification accepts an offer code, a locally computed PDF hash, or both. Code-only results describe the registered record; only a matching file hash verifies that PDF.
 - Expiry refreshes on offer, public verification, consent and aggregate reads. The daily authenticated maintenance job also expires offers and purges expired sessions, stale rate counters and extraction cache entries.
 - Successful schema-validated AI extraction is cached by document hash and model for a day. The cache may contain extracted personal and compensation data; it is server-only and periodically purged. AI never sets verification status.
-- The admin audit screen lists bounded, paginated event summaries and verifies the chain. Metadata and individual identities are excluded from the listing.
-- The PostgreSQL suite uses separate connections to test lock contention, atomic rollback and immutable audit triggers. PGlite remains the default for isolated service tests.
+- The admin audit screen lists bounded, paginated event summaries and verifies the chain against an atomically maintained `audit_head` checkpoint (catching both middle tampering and tail truncation).
+- Aggregate compensation statistics on `/transparency`, `/candidate/compare` and `/coordinator` enforce `K_THRESHOLD` distinct registered candidates and include at most one latest verified offer per contributor.
+- The PostgreSQL suite uses separate connections to test lock contention, atomic rollback, `audit_head` consistency and immutable audit triggers. PGlite remains the default for isolated service tests.
 
 ## Known limitations and shortcuts
 
@@ -381,4 +382,4 @@ Hosting, database, migrations and the post-deploy smoke check are described in [
 - **Notifications are pull-based.** Pages read them on load; there is no push channel and no email.
 - **Single UI direction.** The "three directions, three variations" design exploration was skipped to meet the deadline; see `docs/design-system.md`.
 - **Offers issued before registration need claiming.** Registration does not automatically attach earlier issued offers; the addressee can claim one by uploading its matching PDF.
-- **Property testing is partial.** Several specified generated properties are not implemented, and the PDF round-trip property currently runs 20 generated cases.
+- **Property testing scope.** Generated property checks cover encryption, Ed25519 signatures, Indian rupee formatting/parsing, risk determinism and AI signal preservation, canonical audit serialization, lifecycle transitions, consent projection and immediate revocation, k-anonymity and latest-per-contributor selection, rate limiting, and audit concurrency; the PDF round-trip property runs a bounded generated sample.

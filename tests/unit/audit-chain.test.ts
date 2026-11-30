@@ -77,3 +77,70 @@ it("property: modifying any event in an arbitrary chain identifies the first alt
     { numRuns: 200 },
   );
 });
+
+function reverseKeys(v: unknown): unknown {
+  if (Array.isArray(v)) return v.map(reverseKeys);
+  if (v && typeof v === "object") {
+    return Object.fromEntries(
+      Object.entries(v as Record<string, unknown>)
+        .reverse()
+        .map(([k, x]) => [k, reverseKeys(x)]),
+    );
+  }
+  return v;
+}
+
+// Property 11: canonical audit serialization round trip
+it("property 11: nested JSON-safe metadata survives JSON round trip identically regardless of key insertion order", () => {
+  const hex64 = fc
+    .array(fc.constantFrom(..."0123456789abcdef"), { minLength: 64, maxLength: 64 })
+    .map((chars) => chars.join(""));
+  fc.assert(
+    fc.property(
+      hex64,
+      fc.option(fc.uuid(), { nil: null }),
+      fc.option(fc.string({ minLength: 1 }), { nil: null }),
+      fc.string({ minLength: 1 }),
+      fc.option(fc.string({ minLength: 1 }), { nil: null }),
+      fc.option(fc.string(), { nil: null }),
+      fc.dictionary(fc.string(), fc.jsonValue()),
+      (prevHash, actorId, actorRole, action, targetType, targetId, metadata) => {
+        const original: AuditEventFields = {
+          actorId,
+          actorRole,
+          action,
+          targetType,
+          targetId,
+          metadata,
+        };
+        const reordered: AuditEventFields = {
+          metadata: reverseKeys(metadata) as Record<string, unknown>,
+          targetId,
+          targetType,
+          action,
+          actorRole,
+          actorId,
+        };
+        const roundTripped: AuditEventFields = {
+          ...original,
+          metadata: JSON.parse(JSON.stringify(original.metadata)) as Record<string, unknown>,
+        };
+        const reorderedRoundTripped: AuditEventFields = {
+          ...reordered,
+          metadata: JSON.parse(JSON.stringify(reordered.metadata)) as Record<string, unknown>,
+        };
+
+        const canonical = canonicalize(original);
+        const hash = computeEventHash(prevHash, original);
+
+        expect(canonicalize(reordered)).toBe(canonical);
+        expect(canonicalize(roundTripped)).toBe(canonical);
+        expect(canonicalize(reorderedRoundTripped)).toBe(canonical);
+        expect(computeEventHash(prevHash, reordered)).toBe(hash);
+        expect(computeEventHash(prevHash, roundTripped)).toBe(hash);
+        expect(computeEventHash(prevHash, reorderedRoundTripped)).toBe(hash);
+      },
+    ),
+    { numRuns: 200 },
+  );
+});

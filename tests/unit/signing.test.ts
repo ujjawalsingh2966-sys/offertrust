@@ -1,4 +1,5 @@
 import { generateKeyPairSync } from "node:crypto";
+import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   getPublicKeyPem,
@@ -49,5 +50,40 @@ describe("signing", () => {
 
   it("rejects a private key that is not Ed25519 PKCS8", () => {
     expect(() => parsePrivateKey("garbage")).toThrow("Ed25519");
+  });
+
+  // Property 1: Ed25519 signature round trip and tamper detection
+  it("property: signs and verifies arbitrary payloads and rejects tampered fields or wrong key", () => {
+    const hex64 = fc
+      .uint8Array({ minLength: 32, maxLength: 32 })
+      .map((bytes) => Buffer.from(bytes).toString("hex"));
+    const payloadArb: fc.Arbitrary<SigningPayload> = fc.record({
+      offerCode: fc.string({ minLength: 1, maxLength: 40 }),
+      letterHash: hex64,
+      organizationId: fc.string({ minLength: 1, maxLength: 64 }),
+      issueDate: fc.string({ minLength: 1, maxLength: 20 }),
+    });
+
+    fc.assert(
+      fc.property(payloadArb, fc.nat(), (p, pick) => {
+        const priv = newKey();
+        const pub = getPublicKeyPem(priv);
+        const wrongPub = getPublicKeyPem(newKey());
+        const sig = sign(p, priv);
+
+        expect(verify(p, sig, pub)).toBe(true);
+        expect(verify(p, sig, wrongPub)).toBe(false);
+
+        const pos = pick % p.letterHash.length;
+        const flippedChar = p.letterHash[pos] === "0" ? "1" : "0";
+        const tamperedHash = p.letterHash.slice(0, pos) + flippedChar + p.letterHash.slice(pos + 1);
+
+        expect(verify({ ...p, offerCode: `${p.offerCode}x` }, sig, pub)).toBe(false);
+        expect(verify({ ...p, letterHash: tamperedHash }, sig, pub)).toBe(false);
+        expect(verify({ ...p, organizationId: `${p.organizationId}x` }, sig, pub)).toBe(false);
+        expect(verify({ ...p, issueDate: `${p.issueDate}x` }, sig, pub)).toBe(false);
+      }),
+      { numRuns: 100 },
+    );
   });
 });

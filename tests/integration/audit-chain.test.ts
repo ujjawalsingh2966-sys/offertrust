@@ -1,4 +1,5 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { eq } from "drizzle-orm";
 import { createTestDb, makeUser } from "../helpers/test-db";
 import { appendAudit, verifyAuditChain, listAuditEvents } from "../../src/server/services/audit";
 import { schema, type Db } from "../../src/server/db/client";
@@ -102,4 +103,104 @@ it("audit listing is admin-only, paginated, newest-first and excludes metadata a
     "seq",
     "targetType",
   ]);
+});
+
+describe("audit_head checkpoint and tail tampering (PGlite)", () => {
+  let h: Awaited<ReturnType<typeof createTestDb>>;
+
+  beforeEach(async () => {
+    h = await createTestDb();
+  });
+
+  afterEach(() => h.close());
+
+  async function seedEvents(count: number) {
+    await Promise.all(Array.from({ length: count }, (_, i) => appendAudit(h.db, ev(i + 1))));
+    const { rows } = await h.client.query<{ seq: number; hash: string }>(
+      "select seq::int as seq, hash from audit_events order by seq desc limit 1",
+    );
+    return { tailSeq: rows[0]!.seq, tailHash: rows[0]!.hash };
+  }
+
+  it("tracks lastSeq, headHash, and eventCount across concurrent appends and ignores rollbacks", async () => {
+    const { tailSeq, tailHash } = await seedEvents(10);
+    const [headAfterSeed] = await h.db
+      .select()
+      .from(schema.auditHead)
+      .where(eq(schema.auditHead.id, 1));
+    expect(headAfterSeed).toMatchObject({
+      id: 1,
+      lastSeq: tailSeq,
+      headHash: tailHash,
+      eventCount: 10,
+    });
+    expect(await verifyAuditChain(h.db)).toEqual({
+      ok: true,
+      count: 10,
+      headHash: tailHash,
+    });
+
+    await expect(
+      h.db.transaction(async (tx) => {
+        await tx.insert(schema.institutions).values({ name: "Rollback Head Check" });
+        await appendAudit(tx, ev(999));
+        throw new Error("rollback");
+      }),
+    ).rejects.toThrow("rollback");
+
+    const [headAfterRollback] = await h.db
+      .select()
+      .from(schema.auditHead)
+      .where(eq(schema.auditHead.id, 1));
+    expect(headAfterRollback).toMatchObject({
+      id: 1,
+      lastSeq: tailSeq,
+      headHash: tailHash,
+      eventCount: 10,
+    });
+    expect(await verifyAuditChain(h.db)).toEqual({
+      ok: true,
+      count: 10,
+      headHash: tailHash,
+    });
+  });
+
+  it("detects deletion of the final (tail) row when audit_events triggers are disabled", async () => {
+    const { tailSeq } = await seedEvents(5);
+    await h.client.exec("alter table audit_events disable trigger user");
+    try {
+      await h.client.query("delete from audit_events where seq = $1", [tailSeq]);
+    } finally {
+      await h.client.exec("alter table audit_events enable trigger user");
+    }
+    expect(await verifyAuditChain(h.db)).toEqual({ ok: false, brokenSeq: tailSeq });
+  });
+
+  it("detects truncation of audit_events when audit_events triggers are disabled", async () => {
+    const { tailSeq } = await seedEvents(5);
+    await h.client.exec("alter table audit_events disable trigger user");
+    try {
+      await h.client.exec("truncate audit_events");
+    } finally {
+      await h.client.exec("alter table audit_events enable trigger user");
+    }
+    expect(await verifyAuditChain(h.db)).toEqual({ ok: false, brokenSeq: tailSeq });
+  });
+
+  it("rejects DELETE and TRUNCATE on audit_head with SQLSTATE 42501", async () => {
+    await seedEvents(2);
+    for (const q of ["delete from audit_head", "truncate audit_head"]) {
+      const err = (await h.client.query(q).then(
+        () => null,
+        (e: unknown) => e,
+      )) as { code?: string; message?: string } | null;
+      expect(err).not.toBeNull();
+      expect(err!.code).toBe("42501");
+      expect(err!.message).toMatch(/audit_head cannot be deleted or truncated/);
+    }
+    const { rows } = await h.client.query<{ n: number }>(
+      "select count(*)::int as n from audit_head",
+    );
+    expect(rows[0]!.n).toBe(1);
+  });
 });

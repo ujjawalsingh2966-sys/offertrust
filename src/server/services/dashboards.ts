@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import type { Db } from "../db/client";
 import { auditEvents } from "../db/schema/audit";
 import { appeals, fraudReports } from "../db/schema/fraud";
@@ -8,7 +8,7 @@ import { organizations } from "../db/schema/organizations";
 import { AppError } from "../http/errors";
 import type { SessionUser } from "./session";
 import { expireStaleOffers } from "./offers";
-import { count, roleExpr, toGroupRows, verified } from "./transparency";
+import { count, roleExpr, summarizeOfferGroups, verified } from "./transparency";
 
 const MAX_OFFER_ROWS = 500; // shortcut: no pagination, add limit/offset when an institution exceeds this
 
@@ -47,16 +47,19 @@ export async function getCoordinatorDashboard(db: Db, actor: SessionUser, k = 5)
       .limit(MAX_OFFER_ROWS),
     db
       .select({
+        orgId: offers.orgId,
         company: organizations.legalName,
         role: roleExpr,
-        ctcs: sql<number[]>`array_agg(${offers.ctcTotal})`,
+        candidateId: offers.candidateId,
+        ctcTotal: offers.ctcTotal,
+        createdAt: offers.createdAt,
+        id: offers.id,
       })
       .from(offers)
       .innerJoin(users, eq(offers.candidateId, users.id))
       .innerJoin(organizations, eq(offers.orgId, organizations.id))
       .where(and(scope, verified))
-      .groupBy(organizations.id, organizations.legalName, roleExpr)
-      .orderBy(organizations.legalName, roleExpr),
+      .orderBy(organizations.legalName, roleExpr, offers.orgId),
   ]);
   const tally = (r: Array<{ status: string; n: number }>) =>
     Object.fromEntries(r.map((x) => [x.status, x.n]));
@@ -64,7 +67,10 @@ export async function getCoordinatorDashboard(db: Db, actor: SessionUser, k = 5)
     lifecycleFunnel: tally(lifecycle),
     verificationFunnel: tally(verification),
     offers: rows,
-    compensation: toGroupRows(groups, k),
+    compensation: summarizeOfferGroups(
+      groups.map((r) => ({ ...r, groupKey: `${r.orgId}\0${r.role}` })),
+      k,
+    ),
   };
 }
 

@@ -1,3 +1,4 @@
+import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { FREE_EMAIL_DOMAINS } from "../../src/server/domain/risk-patterns";
 import {
@@ -208,5 +209,129 @@ describe("analyzeRisk", () => {
       "URGENCY_PRESSURE",
     ]);
     expect(a.every((s) => s.explanation.length > 0)).toBe(true);
+  });
+
+  // Property 3: Risk analysis is deterministic
+  it("property: risk analysis is deterministic for arbitrary inputs", () => {
+    const optStr = fc.option(fc.string({ maxLength: 40 }), { nil: null });
+    const optNum = fc.option(fc.integer({ min: 0, max: 50_000_000 }), { nil: null });
+    const domainArb = fc.stringMatching(/^[a-z]{3,10}\.(?:com|in|example)$/);
+    const inputArb: fc.Arbitrary<AnalyzeRiskInput> = fc.record({
+      letterText: fc.string({ maxLength: 300 }),
+      extraction: fc.record({
+        companyName: optStr,
+        issuerEmails: fc.option(
+          fc.array(fc.oneof(fc.emailAddress(), fc.string()), { maxLength: 5 }),
+          {
+            nil: null,
+          },
+        ),
+        roleTitle: optStr,
+        ctc: optNum,
+        fixed: optNum,
+        variable: optNum,
+        joiningDate: optStr,
+      }),
+      uploaderEmail: fc.emailAddress(),
+      matchedOrg: fc.option(
+        fc.record({
+          emailDomain: domainArb,
+          legalName: fc.string({ minLength: 1, maxLength: 30 }),
+        }),
+        { nil: undefined },
+      ),
+      blacklistedOrgIdentifiers: fc.record({
+        domains: fc.array(domainArb, { maxLength: 3 }),
+        names: fc.array(fc.string({ maxLength: 30 }), { maxLength: 3 }),
+      }),
+      freeEmailDomains: fc.constant([...FREE_EMAIL_DOMAINS]),
+    });
+
+    fc.assert(
+      fc.property(inputArb, (input) => {
+        const snapshot = structuredClone(input);
+        const first = analyzeRisk(input);
+        const second = analyzeRisk(structuredClone(input));
+        expect(first).toEqual(second);
+        expect(input).toEqual(snapshot);
+        expect(
+          first.every((s) => s.severity === RISK_SEVERITY[s.code] && s.explanation.length > 0),
+        ).toBe(true);
+      }),
+      { numRuns: 100 },
+    );
+  });
+
+  // Property 6: AI extraction fields never suppress text-based or blacklisted-domain signals
+  it("property: AI extraction fields never remove payment/urgency signals or blacklisted domain", () => {
+    const payPhrases = [
+      "registration fee",
+      "security deposit",
+      "refundable deposit",
+      "training fee",
+      "equipment kit",
+      "processing fee",
+      "pay Rs. 5,000 before joining",
+    ] as const;
+    const urgencyPhrases = [
+      "within 24 hours",
+      "offer will be cancelled",
+      "offer will lapse today",
+      "accept immediately",
+      "last chance",
+      "limited slots left",
+      "act now",
+    ] as const;
+    const optStr = fc.option(fc.string({ maxLength: 40 }), { nil: null });
+    const optNum = fc.option(fc.integer({ min: 0, max: 50_000_000 }), { nil: null });
+    const blDomainArb = fc
+      .stringMatching(/^[a-z]{3,10}\.(?:com|in|example)$/)
+      .filter((d) => d !== "gmail.com");
+
+    fc.assert(
+      fc.property(
+        fc.constantFrom(...payPhrases),
+        fc.constantFrom(...urgencyPhrases),
+        blDomainArb,
+        fc.record({
+          companyName: optStr,
+          roleTitle: optStr,
+          ctc: optNum,
+          fixed: optNum,
+          variable: optNum,
+          joiningDate: optStr,
+          extraEmails: fc.array(fc.emailAddress(), { maxLength: 4 }),
+        }),
+        (payPhrase, urgencyPhrase, blDomain, ai) => {
+          const aiFields = {
+            companyName: ai.companyName,
+            roleTitle: ai.roleTitle,
+            ctc: ai.ctc,
+            fixed: ai.fixed,
+            variable: ai.variable,
+            joiningDate: ai.joiningDate,
+          };
+
+          const textSignals = codes(
+            base({
+              letterText: `${GENUINE_TEXT} Submit ${payPhrase} and respond ${urgencyPhrase}.`,
+              extraction: { ...aiFields, issuerEmails: ["hr@acme.com", ...ai.extraEmails] },
+            }),
+          );
+          expect(textSignals).toContain("UPFRONT_PAYMENT_REQUEST");
+          expect(textSignals).toContain("URGENCY_PRESSURE");
+
+          const blSignals = codes(
+            base({
+              extraction: { ...aiFields, issuerEmails: [`hr@${blDomain}`, ...ai.extraEmails] },
+              blacklistedOrgIdentifiers: { domains: [blDomain], names: [] },
+            }),
+          );
+          expect(blSignals).toContain("BLACKLISTED_ISSUER");
+          expect(blSignals.length).toBeGreaterThan(0);
+        },
+      ),
+      { numRuns: 100 },
+    );
   });
 });

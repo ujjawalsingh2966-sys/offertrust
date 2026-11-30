@@ -4,6 +4,12 @@ test("genuine letter is verified in the browser, tampered one is not", async ({ 
   await page.goto("/verify?code=OT-2025-7K3M-Q9XA");
   await page.getByRole("button", { name: "Verify", exact: true }).click();
   await expect(page.getByText(/Verified record: this offer code is registered/)).toBeVisible();
+
+  await page.goto("/verify/OT-2025-7K3M-Q9XA");
+  await expect(page.getByLabel("Offer code (optional)")).toHaveValue("OT-2025-7K3M-Q9XA");
+  await page.getByRole("button", { name: "Verify", exact: true }).click();
+  await expect(page.getByText(/Verified record: this offer code is registered/)).toBeVisible();
+
   await page.goto("/verify");
   await page.setInputFiles("#file", "fixtures/genuine.pdf");
   await page.getByRole("button", { name: /check|verify/i }).click();
@@ -23,4 +29,6 @@ test("blacklist and transparency render seeded data", async ({ page }) => {
   await page.goto("/transparency");
   await expect(page.getByRole("heading", { name: "Transparency" })).toBeVisible();
   await expect(page.getByText("Globex Systems").first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Offers by pay band" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Not enough data" }).first()).toBeVisible();
 });
