@@ -5,6 +5,7 @@ import { blacklistEntries } from "../db/schema/fraud";
 import { offers, offerStatusHistory, type RiskSignalRecord } from "../db/schema/offers";
 import { orgMemberships, organizations } from "../db/schema/organizations";
 import { generateOfferCode } from "../domain/offer-code";
+import { detectMetadataTampering, detectWhiteout } from "../domain/pdf-forensics";
 import { FREE_EMAIL_DOMAINS } from "../domain/risk-patterns";
 import { analyzeRisk, makeRiskSignal, type RiskSignal } from "../domain/risk-signals";
 import { extractByRules } from "../domain/rule-extractor";
@@ -98,6 +99,11 @@ export async function processUpload(
       throw new AppError("VALIDATION_ERROR", "File is not a readable PDF");
     throw e;
   }
+  if (text.trim().length < 50) {
+    const { ocrPdfBytes } = await import("../integrations/ocr");
+    const ocrText = await ocrPdfBytes(bytes);
+    if (ocrText.length > text.trim().length) text = ocrText;
+  }
   const rules = extractByRules(text);
 
   // Hash-based and code-based critical verdicts. Each stores the upload as REJECTED with its reason.
@@ -170,6 +176,22 @@ export async function processUpload(
       },
       freeEmailDomains: [...FREE_EMAIL_DOMAINS],
     });
+    if (await detectMetadataTampering(bytes)) {
+      signals.push(
+        makeRiskSignal(
+          "METADATA_TAMPERING",
+          "PDF metadata shows suspicious post-creation editing or an anonymized author.",
+        ),
+      );
+    }
+    if (await detectWhiteout(bytes)) {
+      signals.push(
+        makeRiskSignal(
+          "WHITEOUT_DETECTED",
+          "PDF contains white-filled annotations that may obscure original text.",
+        ),
+      );
+    }
     routedOrgId = matched?.id ?? null;
   }
 

@@ -91,6 +91,40 @@ describe("registration", () => {
       .where(eq(schema.notifications.userId, admin.id));
     expect(n).toHaveLength(1);
   });
+
+  it("auto-attaches pre-registration issued offers matching candidate email", async () => {
+    const inst = await makeInstitution(t.db);
+    const org = await makeOrg(t.db, { status: "VERIFIED" });
+    const [issued] = await t.db
+      .insert(schema.offers)
+      .values({
+        publicCode: "OT-2026-PREREG-0001",
+        orgId: org.id,
+        candidateId: null,
+        candidateEmail: "PreReg@Example.com",
+        roleTitle: "Engineer",
+        ctcTotal: 1000000,
+        ctcFixed: 800000,
+        ctcVariable: 200000,
+        verificationStatus: "VERIFIED",
+        source: "ISSUED",
+      })
+      .returning();
+    const res = await call(register, "POST", "/api/auth/register", {
+      role: "CANDIDATE",
+      fullName: "Pre Reg",
+      email: "prereg@example.com",
+      password: PW,
+      institutionId: inst.id,
+    });
+    expect(res.status).toBe(201);
+    const { userId } = await res.json();
+    const [updated] = await t.db
+      .select({ candidateId: schema.offers.candidateId })
+      .from(schema.offers)
+      .where(eq(schema.offers.id, issued.id));
+    expect(updated.candidateId).toBe(userId);
+  });
 });
 
 describe("session lifecycle", () => {

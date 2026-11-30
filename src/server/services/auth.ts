@@ -1,11 +1,17 @@
 import { randomBytes } from "node:crypto";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Db } from "../db/client";
 import { institutions, users } from "../db/schema/identity";
+import { offers } from "../db/schema/offers";
 import { orgMemberships, organizations } from "../db/schema/organizations";
 import { FREE_EMAIL_DOMAINS } from "../domain/risk-patterns";
 import { AppError } from "../http/errors";
+import {
+  isFirebaseConfigured,
+  sendVerificationEmail,
+  verifyFirebaseEmailToken,
+} from "../integrations/firebase-admin";
 import {
   PASSWORD_MAX,
   PASSWORD_MIN,
@@ -72,7 +78,7 @@ export async function register(db: Db, input: RegisterInput): Promise<{ userId: 
   if (policyError) throw fieldError("password", policyError);
   const passwordHash = await hashPassword(input.password);
   try {
-    return await db.transaction(async (tx) => {
+    const result = await db.transaction(async (tx) => {
       const base = { fullName: input.fullName, email: input.email, passwordHash };
       let userId: string;
       if (input.role === "CANDIDATE") {
@@ -91,6 +97,13 @@ export async function register(db: Db, input: RegisterInput): Promise<{ userId: 
             graduationYear: input.graduationYear,
           })
           .returning({ id: users.id });
+        // Auto-attach any issued offers addressed to this email before the candidate registered.
+        await tx
+          .update(offers)
+          .set({ candidateId: userId })
+          .where(
+            and(sql`lower(${offers.candidateEmail}) = ${input.email}`, isNull(offers.candidateId)),
+          );
       } else if (input.role === "COMPANY_ADMIN") {
         if (domainOf(input.email) !== input.emailDomain) {
           throw fieldError("emailDomain", "Email domain must match the organization domain");
@@ -167,6 +180,14 @@ export async function register(db: Db, input: RegisterInput): Promise<{ userId: 
       });
       return { userId };
     });
+    if (isFirebaseConfigured()) {
+      const baseUrl = process.env.APP_URL ?? "http://localhost:3000";
+      await sendVerificationEmail(
+        input.email,
+        `${baseUrl}/verify-email?email=${encodeURIComponent(input.email)}`,
+      ).catch((err) => console.warn("[firebase] verification send failed:", err));
+    }
+    return result;
   } catch (e) {
     if (isUniqueViolation(e))
       throw new AppError("CONFLICT", "Email or organization already registered");
@@ -205,6 +226,9 @@ export async function login(
     });
     throw new AppError("UNAUTHENTICATED", GENERIC_LOGIN_ERROR);
   }
+  if (isFirebaseConfigured() && !row.emailVerified) {
+    throw new AppError("FORBIDDEN", "Please verify your email before signing in");
+  }
   const session = await createSession(db, row.id, now);
   await appendAudit(db, {
     actorId: row.id,
@@ -224,6 +248,26 @@ export async function login(
       status: row.status,
     },
   };
+}
+
+export const verifyEmailSchema = z.strictObject({
+  idToken: z.string().min(1).max(4096),
+});
+
+/** Marks a user's email as verified after Firebase verifies their email token. */
+export async function verifyEmailWithToken(db: Db, idToken: string): Promise<{ verified: true }> {
+  if (!isFirebaseConfigured()) {
+    throw new AppError("VALIDATION_ERROR", "Email verification is not configured");
+  }
+  const verifiedEmail = await verifyFirebaseEmailToken(idToken);
+  if (!verifiedEmail) {
+    throw new AppError("VALIDATION_ERROR", "Invalid or unverified email token");
+  }
+  await db
+    .update(users)
+    .set({ emailVerified: true })
+    .where(sql`lower(${users.email}) = ${verifiedEmail}`);
+  return { verified: true };
 }
 
 export const listInstitutions = (db: Db) =>

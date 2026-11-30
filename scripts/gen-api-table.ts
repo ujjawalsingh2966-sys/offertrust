@@ -23,6 +23,7 @@ export const PURPOSES: Record<string, string> = {
   "POST /api/public/verify": "Verify a letter by SHA-256 hash and/or offer code",
   "POST /api/auth/register":
     "Register as candidate, company admin or HR (HR joins a verified organization)",
+  "POST /api/auth/verify-email": "Verify user email using a Firebase ID token",
   "POST /api/auth/login": "Log in, set the session cookie",
   "POST /api/auth/logout": "Destroy the session",
   "GET /api/auth/me": "Current user",

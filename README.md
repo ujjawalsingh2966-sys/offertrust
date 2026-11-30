@@ -283,6 +283,7 @@ Generated from `src/app/api/**/route.ts` by `npm run docs:api` (`scripts/gen-api
 | POST   | `/api/auth/logout`                 | ANY_AUTHENTICATED                            | Destroy the session                                                           |
 | GET    | `/api/auth/me`                     | ANY_AUTHENTICATED                            | Current user                                                                  |
 | POST   | `/api/auth/register`               | PUBLIC                                       | Register as candidate, company admin or HR (HR joins a verified organization) |
+| POST   | `/api/auth/verify-email`           | PUBLIC                                       | Verify user email using a Firebase ID token                                   |
 | GET    | `/api/blacklist`                   | PUBLIC                                       | Public blacklist of enforced entries (appeal label shown)                     |
 | GET    | `/api/compare`                     | CANDIDATE                                    | Candidate's own offers next to aggregated peer data (k-anonymity suppressed)  |
 | GET    | `/api/consent/access-log`          | CANDIDATE                                    | Candidate's log of who accessed what                                          |

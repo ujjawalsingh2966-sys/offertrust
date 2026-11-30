@@ -22,6 +22,13 @@
       "when": 1796060203407,
       "tag": "0002_audit_head",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796064950620,
+      "tag": "0003_email_verified",
+      "breakpoints": true
     }
   ]
 }
