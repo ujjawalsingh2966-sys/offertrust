@@ -9,3 +9,9 @@ playwright-report/
 test-results/
 .vercel/
 tsconfig.tsbuildinfo
+.next-e2e/
+
+*.log
+*.out
+api-table.tmp.md
+.data/

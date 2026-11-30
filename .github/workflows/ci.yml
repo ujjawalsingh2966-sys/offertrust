@@ -16,6 +16,10 @@ env:
   APP_URL: http://localhost:3000
   DATABASE_URL: postgres://user:password@localhost:5432/offertrust
   DB_POOL_MAX: "5"
+  DOCUMENT_ENCRYPTION_KEY: NSW9EbgLX75ytTb0ZyTy9/oqc3s2XbXdITIAopt8DNY=
+  SIGNING_PRIVATE_KEY: MC4CAQAwBQYDK2VwBCIEICfkYEYp2vDCOPBZObyZmxo62rB7vgGuokrA2YK5H555
+  CRON_SECRET: 860f662e29c26697c0ae7dd6ef3efb9ce6de8dc165a0813c
+  K_THRESHOLD: "5"
 
 jobs:
   quality:
@@ -75,3 +79,25 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm audit --omit=dev --audit-level=high
+  e2e:
+    runs-on: ubuntu-latest
+    env:
+      # In-memory PGlite: the e2e web server needs no external database. SEED_PASSWORD is a CI placeholder.
+      DATABASE_URL: pglite://memory
+      SEED_PASSWORD: Demo@12345!
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v6
+        if: ${{ failure() }}
+        with:
+          name: playwright-report
+          path: playwright-report/
+          if-no-files-found: ignore

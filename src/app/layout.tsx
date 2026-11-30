@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { connection } from "next/server";
 import "./globals.css";
 export const metadata: Metadata = {
-  title: "OfferTrust",
+  title: { default: "OfferTrust", template: "%s | OfferTrust" },
   description: "Verify recruitment offers and avoid offer-letter fraud.",
 };
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
@@ -14,19 +13,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body>
         <a
           href="#main"
-          className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:bg-white focus:p-2 focus:text-black"
+          className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded-md focus:bg-surface focus:p-3 focus:text-text"
         >
           Skip to main content
         </a>
-        <header>
-          <nav aria-label="Primary">
-            <Link href="/">OfferTrust</Link>
-          </nav>
-        </header>
-        <main id="main">{children}</main>
-        <footer>
-          <p>OfferTrust portal</p>
-        </footer>
+        {/* Header, main#main and footer come from the (public) and (app) group layouts. */}
+        {children}
       </body>
     </html>
   );

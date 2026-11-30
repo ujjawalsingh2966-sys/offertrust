@@ -1,0 +1,47 @@
+# OfferTrust demo guide
+
+Seed the demo data with `npm run seed` (needs `DATABASE_URL`, `SIGNING_PRIVATE_KEY`, `DOCUMENT_ENCRYPTION_KEY`, `APP_URL`). It is idempotent.
+
+- Password for every account: `SEED_PASSWORD` if set, otherwise `Demo@12345!` (local and CI only).
+- With `NODE_ENV=production` the seed refuses to run unless `SEED_PASSWORD` is set. Never reuse the demo password on a real deployment.
+
+## Accounts
+
+| Role                  | Email                                | Notes                                                    |
+| --------------------- | ------------------------------------ | -------------------------------------------------------- |
+| PLATFORM_ADMIN        | `admin@offertrust.demo`              | Decided the blacklist reports                            |
+| PLATFORM_ADMIN        | `admin2@offertrust.demo`             | Second admin (four-eyes on reports and appeals)          |
+| PLACEMENT_COORDINATOR | `coordinator@demo-institute.example` | Sees only Demo Institute students                        |
+| COMPANY_ADMIN         | `companyadmin@acme.example`          | Acme Technologies (verified)                             |
+| HR (approved)         | `hr@acme.example`                    | Acme; has a pending upload and a pending consent request |
+| HR (pending approval) | `newhr@acme.example`                 | Acme; waiting for the company admin                      |
+| HR                    | `hr@globex.example`                  | Globex Systems (verified)                                |
+| COMPANY_ADMIN         | `admin@initech.example`              | Initech Labs, organization still PENDING                 |
+| HR                    | `recruiter@quickhire.example`        | QuickHire Careers, blacklisted scam organization         |
+| HR                    | `scammer@fakejobs.example`           | Blacklisted HR with an open appeal                       |
+| CANDIDATE             | `asha@students.example`              | Holds the genuine sample letter and a Globex offer       |
+| CANDIDATE             | `ravi@students.example`              | Has an active consent grant to Globex                    |
+| CANDIDATE             | `meera@students.example`             | Reported QuickHire and the scammer                       |
+| CANDIDATE             | `kabir@students.example`             | Blacklisted candidate                                    |
+| CANDIDATE             | `nisha@students.example`             | Two pending uploads                                      |
+| CANDIDATE             | `student@sample-college.example`     | Sample College: proves coordinator scoping               |
+
+Institutions: Demo Institute of Technology, Sample College of Engineering.
+
+## What to click
+
+1. **Public check (no login).** Open `/verify`, pick `fixtures/genuine.pdf`: VERIFIED with a valid signature. Pick `fixtures/tampered.pdf`: not verified (same code, different bytes). The file is hashed in the browser and never uploaded.
+2. **Transparency and blacklist.** `/transparency` shows real pay statistics for Acme and Globex Software Engineer and Acme Data Analyst, and "Not enough data" for groups under 5 verified offers. `/blacklist` lists QuickHire (organization), the scammer (HR, under appeal) and Kabir (candidate, masked).
+3. **Candidate.** Log in as `asha@students.example`: My offers. Accept the Globex offer. Open `/candidate/upload`, upload `fixtures/scam.pdf`: rejected with reasons (free email domain, deposit demand, unknown code). `/candidate/consent` shows the pending Acme request: approve only some fields and offers, then revoke.
+4. **HR.** Log in as `hr@acme.example`: issue an offer at `/hr/issue` (the letter PDF is generated and signed), review the pending upload at `/hr/review`, request consent at `/hr/consent`. After the candidate revokes, the next read is refused.
+5. **Company admin.** `companyadmin@acme.example` approves `newhr@acme.example` at `/company/members`.
+6. **Coordinator.** `coordinator@demo-institute.example` sees aggregate placement figures for Demo Institute only.
+7. **Platform admin.** `admin@offertrust.demo`: organization applications (Initech), the unrouted upload in the review queue, fraud reports, the open appeal (resolve it as `admin2@offertrust.demo`, since an admin cannot resolve their own entry), users, and the audit log with chain verification.
+
+## Sample files (`fixtures/`, regenerate with `npx tsx scripts/make-samples.ts`)
+
+| File           | Expected result                                                                |
+| -------------- | ------------------------------------------------------------------------------ |
+| `genuine.pdf`  | VERIFIED. Seeded as an issued Acme offer to asha (code `OT-2025-7K3M-Q9XA`)    |
+| `tampered.pdf` | Same code, altered amounts: not verified / hash mismatch                       |
+| `scam.pdf`     | Rejected / high risk: free email domain, security-deposit demand, unknown code |

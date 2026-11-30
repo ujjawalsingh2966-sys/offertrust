@@ -3,3 +3,6 @@
 coverage
 package-lock.json
 next-env.d.ts
+drizzle
+
+.next-e2e/

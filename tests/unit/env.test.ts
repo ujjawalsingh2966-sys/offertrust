@@ -47,6 +47,50 @@ describe("parseEnv", () => {
   });
 });
 
+describe("secrets and thresholds", () => {
+  const keys = {
+    DOCUMENT_ENCRYPTION_KEY: "NSW9EbgLX75ytTb0ZyTy9/oqc3s2XbXdITIAopt8DNY=",
+    SIGNING_PRIVATE_KEY: "MC4CAQAwBQYDK2VwBCIEICfkYEYp2vDCOPBZObyZmxo62rB7vgGuokrA2YK5H555",
+    CRON_SECRET: "860f662e29c26697c0ae7dd6ef3efb9ce6de8dc165a0813c",
+  };
+
+  it("defaults K_THRESHOLD to 5 and rejects values below 3", async () => {
+    const { parseEnv } = await loadEnvModule(valid.APP_URL);
+    expect(parseEnv(valid).K_THRESHOLD).toBe(5);
+    expect(parseEnv({ ...valid, K_THRESHOLD: "3" }).K_THRESHOLD).toBe(3);
+    expect(errorOf(parseEnv, { ...valid, K_THRESHOLD: "2" })).toContain("K_THRESHOLD (invalid)");
+    expect(errorOf(parseEnv, { ...valid, K_THRESHOLD: "abc" })).toContain("K_THRESHOLD (invalid)");
+  });
+
+  it("decodes a valid encryption key to 32 bytes", async () => {
+    const { parseEnv } = await loadEnvModule(valid.APP_URL);
+    expect(parseEnv({ ...valid, ...keys }).DOCUMENT_ENCRYPTION_KEY).toHaveLength(32);
+  });
+
+  it("rejects malformed keys without printing them", async () => {
+    const { parseEnv } = await loadEnvModule(valid.APP_URL);
+    const message = errorOf(parseEnv, {
+      ...valid,
+      DOCUMENT_ENCRYPTION_KEY: "too-short-secret",
+      SIGNING_PRIVATE_KEY: "not-a-key-secret",
+      CRON_SECRET: "short",
+    });
+    expect(message).toContain("DOCUMENT_ENCRYPTION_KEY (invalid)");
+    expect(message).toContain("SIGNING_PRIVATE_KEY (invalid)");
+    expect(message).toContain("CRON_SECRET (invalid)");
+    expect(message).not.toContain("secret");
+  });
+
+  it("requires all three secrets in production", async () => {
+    const { parseEnv } = await loadEnvModule(valid.APP_URL);
+    const production = { APP_URL: valid.APP_URL, NODE_ENV: "production" };
+    expect(errorOf(parseEnv, production)).toBe(
+      "Invalid environment variables: DOCUMENT_ENCRYPTION_KEY (missing), SIGNING_PRIVATE_KEY (missing), CRON_SECRET (missing)",
+    );
+    expect(parseEnv({ ...production, ...keys }).NODE_ENV).toBe("production");
+  });
+});
+
 describe("module load", () => {
   it("exports the parsed environment when valid", async () => {
     const { env } = await loadEnvModule(valid.APP_URL);
