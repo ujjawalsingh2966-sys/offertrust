@@ -28,7 +28,14 @@ describe("notifications", () => {
   it("lists newest first, caps page size at 50, counts and marks read owner-only", async () => {
     const a = await makeUser(db);
     const b = await makeUser(db);
-    for (let i = 0; i < 55; i++) await notify(db, { userId: a.id, type: "T", title: `n${i}` });
+    await db.insert(schema.notifications).values(
+      Array.from({ length: 55 }, (_, i) => ({
+        userId: a.id,
+        type: "T",
+        payload: { title: `n${i}` },
+        createdAt: new Date(Date.UTC(2035, 0, 1) + i * 1000),
+      })),
+    );
     await notify(db, { userId: b.id, type: "T", title: "mine" });
     const h = await as(a.id);
 
@@ -36,7 +43,9 @@ describe("notifications", () => {
       await list(new Request(`${ORIGIN}/api/notifications?limit=50`, { headers: h }))
     ).json();
     expect(page.notifications).toHaveLength(50);
-    expect(page.notifications[0].payload.title).toBe("n54");
+    expect(page.notifications.map((n: { payload: { title: string } }) => n.payload.title)).toEqual(
+      Array.from({ length: 50 }, (_, i) => `n${54 - i}`),
+    );
     const tooBig = await list(new Request(`${ORIGIN}/api/notifications?limit=51`, { headers: h }));
     expect(tooBig.status).toBe(400);
 
@@ -84,4 +93,28 @@ describe("notifications", () => {
     );
     expect(res.status).toBe(404);
   });
+});
+
+it("paginates equal-timestamp notifications consistently using the ID tie-breaker", async () => {
+  const user = await makeUser(db);
+  const ids = ["11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"];
+  await db.insert(schema.notifications).values(
+    ids.map((id) => ({
+      id,
+      userId: user.id,
+      type: "T",
+      payload: { title: id },
+      createdAt: new Date("2035-01-01"),
+    })),
+  );
+  const headers = await as(user.id);
+  const readPage = async (offset: number) =>
+    (
+      await (
+        await list(new Request(`${ORIGIN}/api/notifications?limit=1&offset=${offset}`, { headers }))
+      ).json()
+    ).notifications;
+  expect((await readPage(0)).map((n: { id: string }) => n.id)).toEqual([ids[1]]);
+  expect((await readPage(1)).map((n: { id: string }) => n.id)).toEqual([ids[0]]);
+  expect((await readPage(0)).map((n: { id: string }) => n.id)).toEqual([ids[1]]);
 });

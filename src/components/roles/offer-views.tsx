@@ -49,18 +49,18 @@ export function Timeline({ history }: { history: Offer["history"] }) {
 
 export function Money({ o }: { o: Pick<Offer, "ctcTotal" | "ctcFixed" | "ctcVariable"> }) {
   return (
-    <dl className="grid grid-cols-3 gap-3">
+    <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
       <div>
         <dt className="text-sm text-text-muted">Total CTC</dt>
-        <dd className="text-xl font-bold">{inr(o.ctcTotal)}</dd>
+        <dd className="text-xl font-bold [overflow-wrap:anywhere]">{inr(o.ctcTotal)}</dd>
       </div>
       <div>
         <dt className="text-sm text-text-muted">Fixed</dt>
-        <dd>{inr(o.ctcFixed)}</dd>
+        <dd className="[overflow-wrap:anywhere]">{inr(o.ctcFixed)}</dd>
       </div>
       <div>
         <dt className="text-sm text-text-muted">Variable</dt>
-        <dd>{inr(o.ctcVariable)}</dd>
+        <dd className="[overflow-wrap:anywhere]">{inr(o.ctcVariable)}</dd>
       </div>
     </dl>
   );
