@@ -8,7 +8,7 @@ The production app is hosted at https://offertrust-dinubihar.vercel.app using th
 
 Live verification on 30 November 2026 passed all 12 smoke checks, five role logins with persisted sessions, 320px candidate layout, and public verification accessibility. Maintenance authorization returned 401 without the bearer and 200 with it. The deployed application source is commit 7c027ee.
 
-This release was uploaded directly with the authenticated Vercel CLI. GitHub push-triggered deployments require connecting the repository owner's GitHub account to Vercel first; browser authorization is separate from the GitHub chat connector.
+The initial release was uploaded with the authenticated Vercel CLI. The Vercel project is now connected to ujjawalsingh2966-sys/offertrust with main as its production branch. Preview deployments are disabled; production secrets remain scoped to Production.
 
 ## 1. Publish `main` to GitHub
 
