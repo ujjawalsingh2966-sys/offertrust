@@ -27,9 +27,14 @@ export async function sendVerificationWithCustomToken(customToken: string): Prom
   if (!auth) return false;
   const { sendEmailVerification, signInWithCustomToken, signOut } = await import("firebase/auth");
   const cred = await signInWithCustomToken(auth, customToken);
-  await sendEmailVerification(cred.user, {
-    url: `${window.location.origin}/verify-email`,
-  });
+  try {
+    await sendEmailVerification(cred.user, {
+      url: `${window.location.origin}/verify-email`,
+    });
+  } catch {
+    // Fallback without continueUrl when the deployment domain is not yet in Firebase Authorized domains.
+    await sendEmailVerification(cred.user);
+  }
   await signOut(auth).catch(() => {});
   return true;
 }
