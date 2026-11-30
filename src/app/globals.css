@@ -70,13 +70,16 @@ body {
   outline-offset: 2px;
 }
 
-a {
-  color: var(--color-primary);
-  text-underline-offset: 3px;
-}
+/* Base link styles must stay below utility classes used by LinkButton. */
+@layer base {
+  a {
+    color: var(--color-primary);
+    text-underline-offset: 3px;
+  }
 
-p a {
-  text-decoration-line: underline;
+  p a {
+    text-decoration-line: underline;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
