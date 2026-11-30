@@ -12,6 +12,7 @@ export const cases: Array<{
   { method: "GET", path: "/api/orgs/verified", roles: "PUBLIC" },
   { method: "GET", path: "/api/admin/orgs", roles: ["PLATFORM_ADMIN"] },
   { method: "POST", path: "/api/admin/orgs/:id/verify", roles: ["PLATFORM_ADMIN"] },
+  { method: "POST", path: "/api/admin/orgs/:id/check-dns", roles: ["PLATFORM_ADMIN"] },
   { method: "POST", path: "/api/admin/orgs/:id/reject", roles: ["PLATFORM_ADMIN"] },
   { method: "GET", path: "/api/org/members", roles: ["COMPANY_ADMIN"] },
   { method: "POST", path: "/api/org/members/:id/approve", roles: ["COMPANY_ADMIN"] },

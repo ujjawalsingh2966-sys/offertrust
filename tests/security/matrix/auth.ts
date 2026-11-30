@@ -9,6 +9,7 @@ export const cases: Array<{
   { method: "POST", path: "/api/auth/login", roles: "PUBLIC" },
   { method: "POST", path: "/api/auth/logout", roles: "ANY_AUTHENTICATED" },
   { method: "GET", path: "/api/auth/me", roles: "ANY_AUTHENTICATED" },
+  { method: "PATCH", path: "/api/me", roles: "ANY_AUTHENTICATED" },
   { method: "GET", path: "/api/institutions", roles: "PUBLIC" },
   { method: "GET", path: "/api/health", roles: "PUBLIC" },
 ];

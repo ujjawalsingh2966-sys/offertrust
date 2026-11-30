@@ -79,3 +79,33 @@ describe("GET /api/compare", () => {
     expect((await (await get(compare, f.c[1]!)).json()).offers).toHaveLength(1);
   });
 });
+
+it("suppresses compensation when many offers belong to fewer than k distinct candidates", async () => {
+  const { schema } = await import("../../src/server/db/client");
+  const { getTransparency, getCompare } = await import("../../src/server/services/transparency");
+  await f.db.insert(schema.offers).values(
+    Array.from({ length: 6 }, (_, i) => ({
+      publicCode: `PRIVACY-REPEAT-${i}`,
+      orgId: f.alphaOffers[0]!.orgId,
+      candidateId: f.c[0]!.id,
+      candidateEmail: f.c[0]!.email,
+      roleTitle: "private-specialty",
+      normalizedRole: "private-specialty",
+      ctcTotal: 9_876_543,
+      ctcFixed: 9_000_000,
+      ctcVariable: 876_543,
+      verificationStatus: "VERIFIED" as const,
+      source: "ISSUED" as const,
+    })),
+  );
+  const group = (await getTransparency(f.db)).byCompanyRole.find(
+    (g) => g.role === "private-specialty",
+  );
+  expect(group).toMatchObject({ verifiedOffers: 6, stats: "NOT_ENOUGH_DATA" });
+  const compared = (await getCompare(f.db, f.c[0]!)).offers.filter(
+    (o) => o.role === "private-specialty",
+  );
+  expect(compared).toHaveLength(6);
+  expect(compared.every((o) => o.roleMedian === "NOT_ENOUGH_DATA")).toBe(true);
+  expect(JSON.stringify(group)).not.toContain("9876543");
+});

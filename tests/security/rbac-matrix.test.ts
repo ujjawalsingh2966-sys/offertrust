@@ -21,9 +21,12 @@ import { cases as upload } from "./matrix/upload";
 type Row = {
   method: string;
   path: string;
-  roles: readonly UserRole[] | "PUBLIC" | "ANY_AUTHENTICATED";
+  roles: readonly UserRole[] | "PUBLIC" | "ANY_AUTHENTICATED" | "CRON";
 };
-const matrix: Row[] = [auth, consent, dash, fraud, offers, orgs, upload].flat();
+const matrix: Row[] = [
+  ...[auth, consent, dash, fraud, offers, orgs, upload].flat(),
+  { method: "GET", path: "/api/cron/maintenance", roles: "CRON" },
+];
 const ROLES: UserRole[] = [
   "CANDIDATE",
   "HR",
@@ -119,7 +122,9 @@ describe("RBAC matrix: every route x {anonymous, 5 roles}", () => {
           expect(denied, `${label} wrongly denied`).toBe(false);
           expect(res.status, `${label} must not fail internally`).toBeLessThan(500);
         } else {
-          expect(res.status, `${label} must be denied`).toBe(role === null ? 401 : 403);
+          expect(res.status, `${label} must be denied`).toBe(
+            role === null || row.roles === "CRON" ? 401 : 403,
+          );
           expect(denied, `${label} must be denied by the role gate`).toBe(true);
         }
         exercised++;

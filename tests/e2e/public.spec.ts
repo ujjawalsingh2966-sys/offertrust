@@ -1,6 +1,9 @@
 import { expect, test } from "@playwright/test";
 
 test("genuine letter is verified in the browser, tampered one is not", async ({ page }) => {
+  await page.goto("/verify?code=OT-2025-7K3M-Q9XA");
+  await page.getByRole("button", { name: "Verify", exact: true }).click();
+  await expect(page.getByText(/Verified record: this offer code is registered/)).toBeVisible();
   await page.goto("/verify");
   await page.setInputFiles("#file", "fixtures/genuine.pdf");
   await page.getByRole("button", { name: /check|verify/i }).click();
@@ -9,7 +12,7 @@ test("genuine letter is verified in the browser, tampered one is not", async ({ 
   await page.reload();
   await page.setInputFiles("#file", "fixtures/tampered.pdf");
   await page.getByRole("button", { name: /check|verify/i }).click();
-  await expect(page.getByText(/Not registered|does not match/)).toBeVisible();
+  await expect(page.getByText(/Not registered:|Document does not match|Rejected:/)).toBeVisible();
   await expect(page.getByText(/Verified: this letter matches/)).toHaveCount(0);
 });
 

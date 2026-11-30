@@ -4,7 +4,7 @@ import { blacklistEntries } from "../db/schema/fraud";
 import { offers } from "../db/schema/offers";
 import { organizations } from "../db/schema/organizations";
 import { getPublicKeyPem, verify } from "../security/signing";
-import { istDate } from "./offers";
+import { expireStaleOffers, istDate } from "./offers";
 
 export type PublicVerifyResult = {
   status: "VERIFIED" | "EXPIRED" | "REJECTED" | "CODE_HASH_MISMATCH" | "NOT_REGISTERED";
@@ -44,28 +44,29 @@ async function issuerOf(db: Db, orgId: string | null): Promise<PublicVerifyResul
  */
 export async function publicVerify(
   db: Db,
-  input: { sha256: string; code?: string },
+  input: { sha256?: string; code?: string },
   signingKey: string | undefined = process.env.SIGNING_PRIVATE_KEY,
+  now = new Date(),
 ): Promise<PublicVerifyResult> {
+  await expireStaleOffers(db, now);
   const code = input.code?.trim().toUpperCase();
-  const byHash = await db
+  if (!input.sha256 && !code) return { status: "NOT_REGISTERED" };
+  const matches = await db
     .select()
     .from(offers)
-    .where(eq(offers.letterHash, input.sha256))
+    .where(input.sha256 ? eq(offers.letterHash, input.sha256) : eq(offers.publicCode, code!))
     .orderBy(asc(offers.createdAt));
-  // Issued record first, then an HR-verified upload, then a rejected upload; pending uploads are not public.
-  const rank = (o: (typeof byHash)[number]) =>
-    o.source === "ISSUED"
+  const rank = (offer: (typeof matches)[number]) =>
+    offer.source === "ISSUED"
       ? 0
-      : o.verificationStatus === "VERIFIED"
+      : offer.verificationStatus === "VERIFIED"
         ? 1
-        : o.verificationStatus === "REJECTED"
+        : offer.verificationStatus === "REJECTED"
           ? 2
           : 9;
-  const hit = byHash.filter((o) => rank(o) < 9).sort((a, b) => rank(a) - rank(b))[0];
-
+  const hit = matches.filter((offer) => rank(offer) < 9).sort((a, b) => rank(a) - rank(b))[0];
   if (!hit) {
-    if (code) {
+    if (code && input.sha256) {
       const [issued] = await db
         .select()
         .from(offers)
@@ -74,17 +75,15 @@ export async function publicVerify(
     }
     return { status: "NOT_REGISTERED" };
   }
-  if (code && code !== hit.publicCode.toUpperCase()) {
+  if (code && code !== hit.publicCode.toUpperCase())
     return { status: "CODE_HASH_MISMATCH", issuer: await issuerOf(db, hit.orgId) };
-  }
-
   let signatureValid: boolean | undefined;
-  if (hit.source === "ISSUED" && hit.signature && hit.orgId && signingKey) {
+  if (hit.source === "ISSUED" && hit.signature && hit.orgId && hit.letterHash && signingKey) {
     try {
       signatureValid = verify(
         {
           offerCode: hit.publicCode,
-          letterHash: input.sha256,
+          letterHash: hit.letterHash,
           organizationId: hit.orgId,
           issueDate: istDate(hit.createdAt),
         },

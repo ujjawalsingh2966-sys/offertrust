@@ -9,14 +9,11 @@ import { FREE_EMAIL_DOMAINS } from "../domain/risk-patterns";
 import { analyzeRisk, makeRiskSignal, type RiskSignal } from "../domain/risk-signals";
 import { extractByRules } from "../domain/rule-extractor";
 import { AppError } from "../http/errors";
-import {
-  DEFAULT_GEMINI_MODEL,
-  extractWithGemini,
-  type GeminiDeps,
-} from "../integrations/gemini-extractor";
+import { DEFAULT_GEMINI_MODEL, type GeminiDeps } from "../integrations/gemini-extractor";
 import { PDF_MAX_BYTES, PdfTextError, extractPdfText } from "../integrations/pdf-text";
 import { appendAudit } from "./audit";
 import { assertNotBlacklisted } from "./blacklist-guard";
+import { extractWithCache } from "./extraction-cache";
 import { storeDocument } from "./document";
 import { notify } from "./notification";
 
@@ -116,21 +113,20 @@ export async function processUpload(
       .select({ id: offers.id })
       .from(offers)
       .where(and(eq(offers.publicCode, rules.offerCode), eq(offers.source, "ISSUED")));
-    if (issued) {
-      verdict = makeRiskSignal(
-        "ISSUER_RECORD_MISMATCH",
-        `The letter cites Offer Code ${rules.offerCode}, but its content does not match the letter the issuer registered.`,
-      );
-    }
+    verdict = makeRiskSignal(
+      "ISSUER_RECORD_MISMATCH",
+      issued
+        ? `The letter cites Offer Code ${rules.offerCode}, but its content does not match the letter the issuer registered.`
+        : `The letter cites Offer Code ${rules.offerCode}, but no issuer registered that code.`,
+    );
   }
-
   let signals: RiskSignal[] = verdict ? [verdict] : [];
   let method: "AI" | "RULES" | null = null;
   let model: string | null = null;
   let fields = rules;
   let routedOrgId: string | null = null;
   if (!verdict) {
-    const ai = deps.gemini?.apiKey ? await extractWithGemini(bytes, deps.gemini) : null;
+    const ai = deps.gemini?.apiKey ? await extractWithCache(db, bytes, hash, deps.gemini) : null;
     if (ai) {
       method = "AI";
       model = deps.gemini?.model || DEFAULT_GEMINI_MODEL;

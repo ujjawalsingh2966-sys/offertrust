@@ -51,7 +51,7 @@ export default async function CompanyHome() {
                 an administrator can confirm you own the domain:
               </p>
               <p className="break-all rounded-md border border-border-strong p-2 font-mono">
-                {res.data.dnsToken}
+                {`offertrust-verification=${res.data.dnsToken}`}
               </p>
               <p className="text-sm text-text-muted">
                 Last DNS check: {res.data.dnsCheckResult ?? "not run"}{" "}

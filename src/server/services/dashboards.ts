@@ -7,6 +7,7 @@ import { offers } from "../db/schema/offers";
 import { organizations } from "../db/schema/organizations";
 import { AppError } from "../http/errors";
 import type { SessionUser } from "./session";
+import { expireStaleOffers } from "./offers";
 import { count, roleExpr, toGroupRows, verified } from "./transparency";
 
 const MAX_OFFER_ROWS = 500; // shortcut: no pagination, add limit/offset when an institution exceeds this
@@ -15,6 +16,7 @@ export async function getCoordinatorDashboard(db: Db, actor: SessionUser, k = 5)
   if (actor.role !== "PLACEMENT_COORDINATOR" || !actor.institutionId) {
     throw new AppError("FORBIDDEN", "Not permitted");
   }
+  await expireStaleOffers(db);
   // Scope is always the coordinator's own institution, via the offer's candidate.
   const scope = eq(users.institutionId, actor.institutionId);
   const [lifecycle, verification, rows, groups] = await Promise.all([
@@ -68,6 +70,7 @@ export async function getCoordinatorDashboard(db: Db, actor: SessionUser, k = 5)
 
 export async function getAdminDashboard(db: Db, actor: SessionUser) {
   if (actor.role !== "PLATFORM_ADMIN") throw new AppError("FORBIDDEN", "Not permitted");
+  await expireStaleOffers(db);
   const one = async (q: Promise<Array<{ n: number }>>) => (await q)[0]!.n;
   const [pendingOrgs, pendingUploads, openReports, openAppeals, byRole, byStatus, recent] =
     await Promise.all([

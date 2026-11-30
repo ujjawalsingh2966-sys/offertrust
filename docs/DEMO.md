@@ -32,16 +32,17 @@ Institutions: Demo Institute of Technology, Sample College of Engineering.
 
 1. **Public check (no login).** Open `/verify`, pick `fixtures/genuine.pdf`: VERIFIED with a valid signature. Pick `fixtures/tampered.pdf`: not verified (same code, different bytes). The file is hashed in the browser and never uploaded.
 2. **Transparency and blacklist.** `/transparency` shows real pay statistics for Acme and Globex Software Engineer and Acme Data Analyst, and "Not enough data" for groups under 5 verified offers. `/blacklist` lists QuickHire (organization), the scammer (HR, under appeal) and Kabir (candidate, masked).
-3. **Candidate.** Log in as `asha@students.example`: My offers. Accept the Globex offer. Open `/candidate/upload`, upload `fixtures/scam.pdf`: rejected with reasons (free email domain, deposit demand, unknown code). `/candidate/consent` shows the pending Acme request: approve only some fields and offers, then revoke.
+3. **Candidate.** Log in as `asha@students.example`: My offers. Accept the Globex offer. Open `/candidate/upload`, upload `fixtures/scam.pdf`: rejected with reasons (unknown portal code; the issuer-record mismatch is the decisive rejection reason). `/candidate/consent` shows the pending Acme request: approve only some fields and offers, then revoke.
 4. **HR.** Log in as `hr@acme.example`: issue an offer at `/hr/issue` (the letter PDF is generated and signed), review the pending upload at `/hr/review`, request consent at `/hr/consent`. After the candidate revokes, the next read is refused.
 5. **Company admin.** `companyadmin@acme.example` approves `newhr@acme.example` at `/company/members`.
 6. **Coordinator.** `coordinator@demo-institute.example` sees aggregate placement figures for Demo Institute only.
-7. **Platform admin.** `admin@offertrust.demo`: organization applications (Initech), the unrouted upload in the review queue, fraud reports, the open appeal (resolve it as `admin2@offertrust.demo`, since an admin cannot resolve their own entry), users, and the audit log with chain verification.
+7. **Profile and privacy.** Open /settings to edit your name and academic profile, and disable discovery by related recruiters. Existing compensation grants can be revoked on the consent page.
+8. **Platform admin.** `admin@offertrust.demo`: organization applications (Initech), the unrouted upload in the review queue, fraud reports, the open appeal (resolve it as `admin2@offertrust.demo`, since an admin cannot resolve their own entry), users, and the audit log with chain verification.
 
 ## Sample files (`fixtures/`, regenerate with `npx tsx scripts/make-samples.ts`)
 
-| File           | Expected result                                                                |
-| -------------- | ------------------------------------------------------------------------------ |
-| `genuine.pdf`  | VERIFIED. Seeded as an issued Acme offer to asha (code `OT-2025-7K3M-Q9XA`)    |
-| `tampered.pdf` | Same code, altered amounts: not verified / hash mismatch                       |
-| `scam.pdf`     | Rejected / high risk: free email domain, security-deposit demand, unknown code |
+| File           | Expected result                                                             |
+| -------------- | --------------------------------------------------------------------------- |
+| `genuine.pdf`  | VERIFIED. Seeded as an issued Acme offer to asha (code `OT-2025-7K3M-Q9XA`) |
+| `tampered.pdf` | Same code, altered amounts: not verified / hash mismatch                    |
+| `scam.pdf`     | Rejected / high risk: unknown portal code; issuer-record mismatch           |

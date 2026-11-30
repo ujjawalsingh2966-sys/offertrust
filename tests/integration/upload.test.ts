@@ -137,12 +137,23 @@ describe("POST /api/uploads", () => {
     );
   });
 
+  it("rejects a portal-format code that no issuer registered", async () => {
+    const candidate = await makeUser(db);
+    const pdf = await generateOfficialLetter(letterInput({ offerCode: "OT-2035-ZZZZ-9999" }));
+    const result = await processUpload(db, candidate, pdf);
+    expect(result.status).toBe("REJECTED");
+    expect(result.riskSignals).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ code: "ISSUER_RECORD_MISMATCH", severity: "CRITICAL" }),
+      ]),
+    );
+  });
   it("routes a clean letter to the matching verified org, notifies candidate and HR, audits", async () => {
     const { org, hr } = await seedOrg(db, "route.example", "Route Systems Private Limited");
     const cand = await makeUser(db);
     const pdf = await generateOfficialLetter(
       letterInput({
-        offerCode: "OT-2026-DDDD-4444",
+        offerCode: "EXT-2026-DDDD-4444",
         organizationName: "Route Systems Private Limited",
         organizationDomain: "route.example",
         hrEmail: "rita.menon@route.example",
@@ -176,7 +187,7 @@ describe("POST /api/uploads", () => {
     const cand = await makeUser(db);
     const pdf = await generateOfficialLetter(
       letterInput({
-        offerCode: "OT-2026-EEEE-5555",
+        offerCode: "EXT-2026-EEEE-5555",
         organizationName: "Nowhere Corp Private Limited",
         organizationDomain: "gmail.com",
         hrEmail: "nowhere.hr@gmail.com",
@@ -212,7 +223,7 @@ describe("AI extraction is advisory", () => {
   it("uses AI fields (method AI) but the status still comes from rules and review", async () => {
     const cand = await makeUser(db);
     const pdf = await generateOfficialLetter(
-      letterInput({ offerCode: "OT-2026-FFFF-6666", organizationName: "Zed Private Limited" }),
+      letterInput({ offerCode: "EXT-2026-FFFF-6666", organizationName: "Zed Private Limited" }),
     );
     const out = await processUpload(db, cand, pdf, { gemini: gemini(valid) });
     expect(out).toMatchObject({ status: "PENDING_VERIFICATION", extractionMethod: "AI" });
@@ -222,7 +233,7 @@ describe("AI extraction is advisory", () => {
     const cand = await makeUser(db);
     const pdf = await generateOfficialLetter(
       letterInput({
-        offerCode: "OT-2026-GGGG-7777",
+        offerCode: "EXT-2026-GGGG-7777",
         organizationDomain: "gmail.com",
         hrEmail: "scam@gmail.com",
         notice: "Pay a registration fee of Rs. 2000 now.",
@@ -242,7 +253,7 @@ describe("review queues", () => {
   async function pending(domain: string, name: string) {
     const pdf = await generateOfficialLetter(
       letterInput({
-        offerCode: `OT-2026-QQ${String(++seq).padStart(2, "0")}-9999`,
+        offerCode: `EXT-2026-QQ${String(++seq).padStart(2, "0")}-9999`,
         organizationName: name,
         organizationDomain: domain,
         hrEmail: `hr@${domain}`,
@@ -346,7 +357,7 @@ describe("review queues", () => {
     const cand = await makeUser(db);
     const pdf = await generateOfficialLetter(
       letterInput({
-        offerCode: "OT-2026-HHHH-8888",
+        offerCode: "EXT-2026-HHHH-8888",
         organizationName: "Unknown Co Private Limited",
         organizationDomain: "unknown.example",
         hrEmail: "hr@unknown.example",

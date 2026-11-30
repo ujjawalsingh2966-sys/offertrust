@@ -341,7 +341,7 @@ export async function seedDemo(db: Db, opts: { password: string; now?: Date }) {
     { id: nisha.id, email: nisha.email },
     await letter({
       ...base,
-      offerCode: generateOfferCode(now.getUTCFullYear()),
+      offerCode: `EXTERNAL-${randomBytes(6).toString("hex")}`,
       organizationName: "Acme Technologies",
       organizationDomain: "acme.example",
       hrEmail: "hr@acme.example",
@@ -352,7 +352,7 @@ export async function seedDemo(db: Db, opts: { password: string; now?: Date }) {
     { id: nisha.id, email: nisha.email },
     await letter({
       ...base,
-      offerCode: generateOfferCode(now.getUTCFullYear()),
+      offerCode: `EXTERNAL-${randomBytes(6).toString("hex")}`,
       hrName: "Una Reyes",
       organizationName: "Umbrella Logistics",
       organizationDomain: "umbrella.example",

@@ -6,7 +6,7 @@ Use PowerShell from the repository root. Keep production credentials in the host
 
 Target: https://github.com/ujjawalsingh2966-sys/offertrust.git. Work only on `main`; never force-push or run `gh auth login` on this laptop.
 
-The user has authorized pushing from this laptop. Its currently saved GitHub account (`dinamsingh`) receives HTTP 403 for the target repository. The repository owner must grant that account write access or push from a machine already authenticated as the owner. Do not paste tokens into chat or commands.
+The user has authorized pushing from this laptop. Its currently saved GitHub account (`dinamsingh`) receives HTTP 403 for the target repository. Authenticate Git for this repository as the owner using the credential manager browser flow, or push from a machine already authenticated as the owner. A browser or connector login alone does not switch Git credentials. Do not paste tokens into chat or commands.
 
 On a machine with write access, from this checkout:
 
@@ -71,7 +71,7 @@ The `vercel-build` script runs `node src/server/db/migrate.ts --if-deploy && nex
 
 ## 4. Seed the demo data (from your laptop, against Neon)
 
-The app has to be migrated (the Vercel build does this) before seeding. Seeding is idempotent.
+The app has to be migrated (the Vercel build does this) before seeding. Seeding is idempotent. Supply APP_URL, DOCUMENT_ENCRYPTION_KEY, SIGNING_PRIVATE_KEY and CRON_SECRET securely in the process environment as well; use the same production keys as the deployment. Do not put real values into the sample commands below.
 
 ```powershell
 $env:DATABASE_URL='postgresql://...pooler...?sslmode=require'
@@ -93,6 +93,12 @@ Remove-Item Env:SMOKE_PASSWORD
 ```
 
 It prints a PASS/FAIL table (never passwords or cookies) and exits 1 if any check fails. A "VERIFIED" failure usually means the database is not seeded.
+
+## Scheduled maintenance
+
+The daily schedule in vercel.json calls GET /api/cron/maintenance at 18:35 UTC (00:05 IST). Vercel sends Authorization: Bearer followed by CRON_SECRET. Browser sessions do not authorize this route. Set a fresh production CRON_SECRET before deploying; never reuse the example value.
+
+The job expires stale offers and removes expired sessions, old rate-limit counters and cached AI extraction. Public verification, consent and aggregate reads also refresh expiry. A cron failure does not grant access to expired sessions or cache entries because those reads check expiry independently.
 
 ## 6. README
 

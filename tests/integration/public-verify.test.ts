@@ -103,7 +103,7 @@ describe("POST /api/public/verify", () => {
       status: "CODE_HASH_MISMATCH",
     });
     expect(await (await post({ sha256: other })).json()).toEqual({ status: "NOT_REGISTERED" });
-    expect(await (await post({ sha256: other, code: "OT-2026-NONE-0000" })).json()).toEqual({
+    expect(await (await post({ sha256: other, code: "OT-2026-NNNN-0000" })).json()).toEqual({
       status: "NOT_REGISTERED",
     });
   });
@@ -154,6 +154,15 @@ describe("POST /api/public/verify", () => {
     });
   });
 
+  it("verifies by code alone without exposing candidate or compensation fields", async () => {
+    const res = await post({ code: "ot-2026-pvpv-0001" });
+    expect(res.status).toBe(200);
+    const text = await res.text();
+    expect(JSON.parse(text)).toMatchObject({ status: "VERIFIED", signatureValid: true });
+    expect(text).not.toMatch(/ctc|email|candidate|secret\.person|password/i);
+    expect((await post({})).status).toBe(400);
+    expect((await post({ code: "not-an-offer" })).status).toBe(400);
+  });
   it("validates input strictly and rate limits", async () => {
     expect((await post({ sha256: "ABC" })).status).toBe(400);
     expect((await post({ sha256: "a".repeat(64), extra: 1 })).status).toBe(400);

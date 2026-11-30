@@ -189,7 +189,7 @@ describe("issuance", () => {
     const { org, hr } = await setup();
     const post = (b: object) => issueRoute(req("POST", "/api/offers", hr, b));
     expect((await post(terms("a@example.test", { orgId: org.id }))).status).toBe(400);
-    expect((await post(terms("a@example.test", { ctcVariable: 1 }))).status).toBe(400);
+    expect((await post(terms("a@example.test", { ctcVariable: 200_001 }))).status).toBe(400);
     const past = await post(terms("a@example.test", { joiningDate: "2000-01-01" }));
     expect(past.status).toBe(400);
   });
@@ -335,4 +335,15 @@ describe("lifecycle", () => {
     const res = await postStatus(req("POST", "/x", cand, { status: "ACCEPTED" }), ctx(id));
     expect(res.status).toBe(409);
   });
+});
+
+it("accepts benefits beyond fixed plus variable and rejects over-total or database-overflow amounts", async () => {
+  const { hr } = await setup();
+  expect((await issue(hr, "benefits@example.test", { ctcTotal: 1_300_000 })).res.status).toBe(201);
+  expect((await issue(hr, "invalid-sum@example.test", { ctcTotal: 1_100_000 })).res.status).toBe(
+    400,
+  );
+  expect((await issue(hr, "overflow@example.test", { ctcTotal: 2_147_483_648 })).res.status).toBe(
+    400,
+  );
 });

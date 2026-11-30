@@ -18,11 +18,11 @@ for (const path of ["/", "/login", "/register", "/verify", "/transparency", "/bl
 }
 
 const ROLES: Array<[string, string, string[]]> = [
-  ["candidate", "asha@students.example", ["/candidate"]],
+  ["candidate", "asha@students.example", ["/candidate", "/settings"]],
   ["hr", "hr@acme.example", ["/hr"]],
   ["company", "companyadmin@acme.example", ["/company"]],
   ["coordinator", "coordinator@demo-institute.example", ["/coordinator"]],
-  ["admin", "admin@offertrust.demo", ["/admin"]],
+  ["admin", "admin@offertrust.demo", ["/admin", "/admin/audit", "/admin/orgs"]],
 ];
 for (const [role, email, paths] of ROLES) {
   test(`axe: ${role} pages`, async ({ page }) => {

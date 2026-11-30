@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import fc from "fast-check";
 import { suppressSmallGroups } from "../../src/server/domain/k-anonymity";
 
 const L = 100_000;
@@ -42,4 +43,28 @@ describe("suppressSmallGroups", () => {
   it("returns an empty result for no groups", () => {
     expect(suppressSmallGroups({}, 5)).toEqual({});
   });
+});
+
+it("property: all populations below k suppress salaries, independent of their amounts", () => {
+  fc.assert(
+    fc.property(
+      fc.integer({ min: 3, max: 30 }),
+      fc.array(fc.integer({ min: 1, max: 2_000_000_000 }), { maxLength: 40 }),
+      (k, ctcs) => {
+        const before = [...ctcs];
+        const result = suppressSmallGroups({ group: { ctcs } }, k).group;
+        expect(ctcs).toEqual(before);
+        if (ctcs.length < k) expect(result).toBe("NOT_ENOUGH_DATA");
+        else {
+          expect(result).not.toBe("NOT_ENOUGH_DATA");
+          if (result !== "NOT_ENOUGH_DATA") {
+            expect(Object.values(result.bands).reduce((a, b) => a + b, 0)).toBe(ctcs.length);
+            expect(result.median).toBeGreaterThanOrEqual(Math.min(...ctcs));
+            expect(result.median).toBeLessThanOrEqual(Math.max(...ctcs));
+          }
+        }
+      },
+    ),
+    { numRuns: 200 },
+  );
 });

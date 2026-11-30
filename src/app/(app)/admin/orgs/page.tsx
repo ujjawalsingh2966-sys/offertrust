@@ -39,6 +39,12 @@ export default async function Page() {
                   {o.website ? ` \u00B7 ${o.website}` : ""}
                 </p>
                 <ActionButton
+                  action={`/api/admin/orgs/${o.id}/check-dns`}
+                  label="Check DNS proof"
+                  target={`for ${o.legalName}`}
+                  success="DNS check completed. Review the result before making your decision."
+                />
+                <ActionButton
                   action={`/api/admin/orgs/${o.id}/verify`}
                   label="Verify organization"
                   target={`for ${o.legalName}`}

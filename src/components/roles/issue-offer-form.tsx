@@ -48,7 +48,7 @@ export function IssueOfferForm({ orgName }: { orgName: string }) {
             kind: "number",
             required: true,
             min: 0,
-            hint: "Fixed plus Variable must equal Total.",
+            hint: "Fixed plus Variable must not exceed Total.",
           },
           { name: "joiningDate", label: "Joining date", kind: "date", required: true },
           { name: "validUntil", label: "Offer valid until", kind: "date", required: true },

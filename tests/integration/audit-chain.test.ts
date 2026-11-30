@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createTestDb } from "../helpers/test-db";
-import { appendAudit, verifyAuditChain } from "../../src/server/services/audit";
+import { createTestDb, makeUser } from "../helpers/test-db";
+import { appendAudit, verifyAuditChain, listAuditEvents } from "../../src/server/services/audit";
 import { schema, type Db } from "../../src/server/db/client";
 
 let t: Awaited<ReturnType<typeof createTestDb>>;
@@ -81,4 +81,25 @@ describe("audit chain (PGlite)", () => {
     await t.client.exec("alter table audit_events enable trigger user");
     expect(await verifyAuditChain(db)).toEqual({ ok: false, brokenSeq: all[11] });
   });
+});
+
+it("audit listing is admin-only, paginated, newest-first and excludes metadata and identities", async () => {
+  const admin = await makeUser(db, { role: "PLATFORM_ADMIN" });
+  const candidate = await makeUser(db);
+  await expect(listAuditEvents(db, candidate, { limit: 25, offset: 0 })).rejects.toMatchObject({
+    code: "FORBIDDEN",
+  });
+  const first = await listAuditEvents(db, admin, { limit: 2, offset: 0 });
+  const second = await listAuditEvents(db, admin, { limit: 2, offset: 2 });
+  expect(first).toHaveLength(2);
+  expect(second).toHaveLength(2);
+  expect(first[0].seq).toBeGreaterThan(first[1].seq);
+  expect(first[1].seq).toBeGreaterThan(second[0].seq);
+  expect(Object.keys(first[0]).sort()).toEqual([
+    "action",
+    "actorRole",
+    "createdAt",
+    "seq",
+    "targetType",
+  ]);
 });

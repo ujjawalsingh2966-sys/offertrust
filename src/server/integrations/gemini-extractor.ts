@@ -4,7 +4,7 @@ export const DEFAULT_GEMINI_MODEL = "gemini-3.8-flash";
 const TIMEOUT_MS = 15_000;
 
 /** Strict: any key outside this list (e.g. status, decision) fails parsing and discards the output (22.3). */
-const extractionSchema = z.strictObject({
+export const extractionSchema = z.strictObject({
   companyName: z.string().max(300).nullable(),
   roleTitle: z.string().max(300).nullable(),
   ctc: z.number().int().nonnegative().nullable(),

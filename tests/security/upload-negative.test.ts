@@ -154,7 +154,7 @@ describe("review negative cases", () => {
     const admin = await makeUser(db, { role: "PLATFORM_ADMIN" });
     const pdf = await generateOfficialLetter(
       letterInput({
-        offerCode: "OT-2026-NEGB-0001",
+        offerCode: "EXT-2026-NEGB-0001",
         organizationName: "NA Works Private Limited",
         organizationDomain: "na.example",
         hrEmail: "hr@na.example",

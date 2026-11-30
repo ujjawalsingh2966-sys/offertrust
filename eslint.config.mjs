@@ -6,6 +6,8 @@ export default defineConfig([
   ...nextVitals,
   ...nextTs,
   globalIgnores([
+    ".data/**",
+    "competitor-analysis/**",
     ".next/**",
     ".next-e2e/**",
     "coverage/**",

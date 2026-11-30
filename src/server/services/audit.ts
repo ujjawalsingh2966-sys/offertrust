@@ -1,6 +1,8 @@
 import { asc, desc, sql } from "drizzle-orm";
 import { auditEvents } from "../db/schema/audit";
 import type { Db, Tx } from "../db/client";
+import { AppError } from "../http/errors";
+import type { SessionUser } from "./session";
 import {
   GENESIS_HASH,
   computeEventHash,
@@ -73,4 +75,25 @@ export async function verifyAuditChain(db: Db): Promise<ChainResult> {
       },
     })),
   );
+}
+
+/** Bounded admin-only audit listing, excluding arbitrary event metadata and private business data. */
+export async function listAuditEvents(
+  db: Db,
+  actor: SessionUser,
+  page: { limit: number; offset: number },
+) {
+  if (actor.role !== "PLATFORM_ADMIN") throw new AppError("FORBIDDEN", "Not permitted");
+  return db
+    .select({
+      seq: auditEvents.seq,
+      action: auditEvents.action,
+      actorRole: auditEvents.actorRole,
+      targetType: auditEvents.targetType,
+      createdAt: auditEvents.createdAt,
+    })
+    .from(auditEvents)
+    .orderBy(desc(auditEvents.seq))
+    .limit(Math.min(Math.max(page.limit, 1), 51))
+    .offset(Math.max(page.offset, 0));
 }

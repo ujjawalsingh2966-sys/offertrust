@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import fc from "fast-check";
 import {
   nextLifecycleStatus,
   type LifecycleActor,
@@ -48,4 +49,21 @@ describe("nextLifecycleStatus", () => {
   it("returns null for a same-status request", () => {
     expect(nextLifecycleStatus("OFFERED", "CANDIDATE", "OFFERED")).toBeNull();
   });
+});
+
+it("property: arbitrary action sequences follow only the permitted lifecycle transitions", () => {
+  const action = fc.record({ actor: fc.constantFrom(...ACTORS), to: fc.constantFrom(...STATUSES) });
+  fc.assert(
+    fc.property(fc.array(action, { maxLength: 100 }), (actions) => {
+      let actual: LifecycleStatus = "OFFERED";
+      let expected: LifecycleStatus = "OFFERED";
+      for (const { actor, to } of actions) {
+        const next = nextLifecycleStatus(actual, actor, to);
+        if (next) actual = next;
+        if (PERMITTED.has(`${actor} ${expected} ${to}`)) expected = to;
+        expect(actual).toBe(expected);
+      }
+    }),
+    { numRuns: 200 },
+  );
 });

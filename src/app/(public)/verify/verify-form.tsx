@@ -27,21 +27,29 @@ async function sha256Hex(file: File): Promise<string> {
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-export function VerifyForm() {
+export function VerifyForm({ initialCode = "" }: { initialCode?: string }) {
   const [message, setMessage] = useState("");
   const [result, setResult] = useState<Result | null>(null);
   const [busy, setBusy] = useState(false);
+  const [checkedFile, setCheckedFile] = useState(false);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
     const file = form.get("file");
-    if (!(file instanceof File) || file.size === 0) {
+    const hasFile = file instanceof File && file.size > 0;
+    const code = String(form.get("code") ?? "").trim();
+    if (!hasFile && !code) {
       setResult(null);
-      setMessage("Choose a PDF file first.");
+      setMessage("Enter an offer code or choose a PDF file.");
       return;
     }
-    const code = String(form.get("code") ?? "").trim();
+    if (hasFile && file.size > 4 * 1024 * 1024) {
+      setResult(null);
+      setMessage("Choose a PDF up to 4 MB.");
+      return;
+    }
+    setCheckedFile(hasFile);
     setBusy(true);
     setResult(null);
     setMessage("Checking…");
@@ -49,7 +57,10 @@ export function VerifyForm() {
       const res = await fetch("/api/public/verify", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ sha256: await sha256Hex(file), ...(code && { code }) }),
+        body: JSON.stringify({
+          ...(hasFile && { sha256: await sha256Hex(file) }),
+          ...(code && { code }),
+        }),
       });
       if (res.status === 429) return setMessage("Too many checks. Please wait a few minutes.");
       if (!res.ok) return setMessage("The check failed. Please try again.");
@@ -84,6 +95,7 @@ export function VerifyForm() {
         <input
           id="code"
           name="code"
+          defaultValue={initialCode}
           type="text"
           maxLength={40}
           placeholder="OT-2025-ABCD-EF12"
@@ -103,7 +115,11 @@ export function VerifyForm() {
           <div className="rounded border border-gray-400 p-3">
             <p className="font-medium">
               <span aria-hidden="true">{LABEL[result.status].icon} </span>
-              {LABEL[result.status].text}
+              {result.signatureValid === false
+                ? "Warning: the record has an invalid digital signature. Do not rely on it."
+                : result.status === "VERIFIED" && !checkedFile
+                  ? "Verified record: this offer code is registered. Select your PDF to check its contents."
+                  : LABEL[result.status].text}
             </p>
             {result.issuer && (
               <p className="mt-2">

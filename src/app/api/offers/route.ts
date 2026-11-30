@@ -3,7 +3,7 @@ import { defineRoute, jsonOk } from "../../../server/http/define-route";
 import { issueOffer, listOffers } from "../../../server/services/offers";
 
 const text = (max: number) => z.string().trim().min(1).max(max);
-const money = z.number().int().max(Number.MAX_SAFE_INTEGER);
+const money = z.number().int().max(2_147_483_647);
 
 const issueBody = z
   .strictObject({
@@ -17,9 +17,9 @@ const issueBody = z
     validUntil: z.iso.date(),
     workLocation: text(200).optional(),
   })
-  .refine((b) => b.ctcFixed + b.ctcVariable === b.ctcTotal, {
+  .refine((b) => b.ctcFixed + b.ctcVariable <= b.ctcTotal, {
     path: ["ctcTotal"],
-    message: "Fixed plus Variable must equal total CTC",
+    message: "Fixed plus Variable must not exceed total CTC",
   });
 
 export const POST = defineRoute({

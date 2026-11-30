@@ -14,6 +14,7 @@ import { requireUuid } from "./ids";
 import { getApprovedHrOrgId } from "./membership";
 import { notify } from "./notification";
 import type { SessionUser } from "./session";
+import { expireStaleOffers } from "./offers";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const ref = (id: string) => createHash("sha256").update(id).digest("hex").slice(0, 12);
@@ -59,6 +60,7 @@ export async function checkOtherOffers(
   candidateEmail: string,
 ): Promise<{ candidateKnown: boolean; verifiedOtherOffers: number | null }> {
   const orgId = await requireHr(db, actor);
+  await expireStaleOffers(db);
   const cand = await findRelatedCandidate(db, orgId, candidateEmail);
   // Unrelated and non-discoverable answer identically, so existence is not revealed.
   if (!cand || !cand.discoverable) {
@@ -336,6 +338,7 @@ export async function revokeGrant(db: Db, actor: SessionUser, grantId: string) {
 
 /** One query: this HR's grants, with offers joined only while the grant is active and unexpired (27.1). */
 export async function readSharedOffers(db: Db, actor: SessionUser, now = new Date()) {
+  await expireStaleOffers(db, now);
   const orgId = await requireHr(db, actor);
   const active = and(eq(consentGrants.status, "ACTIVE"), gt(consentGrants.expiresAt, now));
   const rows = await db

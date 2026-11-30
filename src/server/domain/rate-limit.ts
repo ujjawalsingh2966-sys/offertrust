@@ -46,4 +46,5 @@ export const RATE_LIMITS = {
   publicVerifyIp: { limit: 30, windowSeconds: 10 * 60 },
   consentRequest: { limit: 20, windowSeconds: 24 * 60 * 60 },
   fraudReport: { limit: 5, windowSeconds: 24 * 60 * 60 },
+  dnsCheck: { limit: 10, windowSeconds: 60 },
 } as const satisfies Record<string, RateLimitPolicy>;

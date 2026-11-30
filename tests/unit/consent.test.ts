@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import fc from "fast-check";
 import {
   projectConsentFields,
   type ConsentGrantView,
@@ -61,4 +62,41 @@ describe("projectConsentFields", () => {
     expect(projectConsentFields(grant, offer, at)).toBe("FORBIDDEN");
     expect(projectConsentFields(grant, offer, new Date(at.getTime() + 1))).toBe("FORBIDDEN");
   });
+});
+
+it("property: arbitrary grants never disclose an ungranted or unknown field", () => {
+  fc.assert(
+    fc.property(
+      fc.array(
+        fc.oneof(
+          fc.constantFrom(
+            "company",
+            "role",
+            "ctc",
+            "fixed",
+            "variable",
+            "lifecycle_status",
+            "verification_status",
+          ),
+          fc.string(),
+        ),
+      ),
+      (fields) => {
+        const result = projectConsentFields({ ...grant, grantedFields: fields }, offer, now);
+        expect(result).not.toBe("FORBIDDEN");
+        for (const key of Object.keys(result)) {
+          expect(fields).toContain(key);
+          expect(Object.hasOwn(offer, key)).toBe(true);
+          expect(key).not.toBe("id");
+        }
+        const revoked = projectConsentFields(
+          { ...grant, grantedFields: fields, status: "REVOKED" },
+          offer,
+          now,
+        );
+        expect(revoked).toBe("FORBIDDEN");
+      },
+    ),
+    { numRuns: 200 },
+  );
 });

@@ -56,7 +56,11 @@ export async function AppShell({ user, children }: { user: SessionUser; children
   const unread = await unreadCount(getDb(), user.id).catch(() => 0);
   return (
     <Frame
-      nav={<NavLinks items={ROLE_NAV[user.role]} />}
+      nav={
+        <NavLinks
+          items={[...ROLE_NAV[user.role], { href: "/settings", label: "Profile & privacy" }]}
+        />
+      }
       actions={
         <>
           <Link

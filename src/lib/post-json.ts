@@ -2,10 +2,14 @@ export type ApiResult<T = unknown> =
   { ok: true; data: T } | { ok: false; message: string; fields: Record<string, string> };
 
 /** POSTs JSON and normalises the API's `{ error: { message, details: { fields } } }` shape. */
-export async function postJson<T = unknown>(url: string, body: unknown): Promise<ApiResult<T>> {
+export async function postJson<T = unknown>(
+  url: string,
+  body: unknown,
+  method: "POST" | "PATCH" = "POST",
+): Promise<ApiResult<T>> {
   try {
     const res = await fetch(url, {
-      method: "POST",
+      method,
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     });

@@ -13,6 +13,8 @@ export type Route = { method: string; path: string; roles: string };
 // A route without an entry here fails the generator, so new routes cannot ship undocumented.
 export const PURPOSES: Record<string, string> = {
   "GET /api/health": "App and database availability only",
+  "GET /api/cron/maintenance":
+    "Bearer CRON_SECRET only: expire offers and purge stale operational records",
   "GET /api/public-key": "Ed25519 public key for offline signature checks",
   "GET /api/institutions": "Institutions for the registration form",
   "GET /api/orgs/verified": "Verified organizations (names only)",
@@ -24,6 +26,7 @@ export const PURPOSES: Record<string, string> = {
   "POST /api/auth/login": "Log in, set the session cookie",
   "POST /api/auth/logout": "Destroy the session",
   "GET /api/auth/me": "Current user",
+  "PATCH /api/me": "Update own profile and candidate discoverability",
   "POST /api/offers": "Issue and sign an offer letter",
   "GET /api/offers": "List offers visible to the caller (limit max 50)",
   "GET /api/offers/:id": "Offer detail with status history",
@@ -57,6 +60,7 @@ export const PURPOSES: Record<string, string> = {
   "GET /api/admin/dashboard": "Platform-wide statistics",
   "GET /api/admin/orgs": "Organizations awaiting or past verification",
   "POST /api/admin/orgs/:id/verify": "Verify an organization",
+  "POST /api/admin/orgs/:id/check-dns": "Check advisory DNS TXT ownership proof",
   "POST /api/admin/orgs/:id/reject": "Reject an organization",
   "GET /api/admin/review/queue": "Admin queue of unrouted uploads",
   "POST /api/admin/review/:id/reassign": "Reassign an upload to a verified organization",

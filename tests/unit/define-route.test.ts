@@ -159,7 +159,9 @@ describe("defineRoute", () => {
     const route = defineRoute({
       roles: "PUBLIC",
       handler: async () => {
-        throw new Error("select * from users where password='hunter2'");
+        throw new Error(
+          "Failed query: select * from users\nparams: hunter2\nprivate compensation: 9000000",
+        );
       },
     });
     const res = await route(req());
@@ -167,7 +169,7 @@ describe("defineRoute", () => {
     expect(res.status).toBe(500);
     expect(text).not.toMatch(/select|hunter2|at .*\(|\.ts/);
     expect(JSON.parse(text).error.code).toBe("INTERNAL");
-    expect(log.mock.calls.join()).not.toContain("hunter2");
+    expect(log.mock.calls.join()).not.toMatch(/hunter2|9000000|params:|select \*/);
   });
 
   it("serves PUBLIC routes without a session, and always sends Cache-Control: no-store", async () => {

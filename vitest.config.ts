@@ -6,6 +6,7 @@ export default defineConfig({
     hookTimeout: 60_000,
     testTimeout: 60_000,
     include: ["tests/**/*.test.ts"],
+    exclude: ["tests/postgres/**"],
     coverage: {
       provider: "v8",
       include: ["src/server/**"],

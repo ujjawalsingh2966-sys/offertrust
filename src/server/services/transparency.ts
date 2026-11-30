@@ -7,6 +7,7 @@ import { organizations } from "../db/schema/organizations";
 import { suppressSmallGroups, type GroupStats } from "../domain/k-anonymity";
 import { AppError } from "../http/errors";
 import type { SessionUser } from "./session";
+import { expireStaleOffers } from "./offers";
 
 export type Stats = "NOT_ENOUGH_DATA" | GroupStats;
 export type GroupRow = { company: string; role: string; verifiedOffers: number; stats: Stats };
@@ -21,7 +22,7 @@ export const verified = and(
 
 /** Turns (company, role, ctcs[]) rows into rows whose compensation is suppressed below k. */
 export function toGroupRows(
-  rows: Array<{ company: string; role: string; ctcs: number[] }>,
+  rows: Array<{ company: string; role: string; ctcs: number[]; contributors?: number }>,
   k: number,
 ): GroupRow[] {
   const stats = suppressSmallGroups(
@@ -32,17 +33,20 @@ export function toGroupRows(
     company: r.company,
     role: r.role,
     verifiedOffers: r.ctcs.length,
-    stats: stats[String(i)]!,
+    stats:
+      r.contributors !== undefined && r.contributors < k ? "NOT_ENOUGH_DATA" : stats[String(i)]!,
   }));
 }
 
 export async function getTransparency(db: Db, k = 5) {
+  await expireStaleOffers(db);
   const [groups, [offerTotal], [orgTotal], [blacklisted], [reports], [head]] = await Promise.all([
     db
       .select({
         company: organizations.legalName,
         role: roleExpr,
         ctcs: sql<number[]>`array_agg(${offers.ctcTotal})`,
+        contributors: sql<number>`count(distinct ${offers.candidateId})::int`,
       })
       .from(offers)
       .innerJoin(organizations, eq(offers.orgId, organizations.id))
@@ -81,6 +85,7 @@ export async function getTransparency(db: Db, k = 5) {
 
 export async function getCompare(db: Db, actor: SessionUser, k = 5) {
   if (actor.role !== "CANDIDATE") throw new AppError("FORBIDDEN", "Not permitted");
+  await expireStaleOffers(db);
   const own = await db
     .select({
       offerId: offers.id,
@@ -98,7 +103,11 @@ export async function getCompare(db: Db, actor: SessionUser, k = 5) {
 
   const roles = [...new Set(own.map((o) => o.role))];
   const pool = await db
-    .select({ role: roleExpr, ctcs: sql<number[]>`array_agg(${offers.ctcTotal})` })
+    .select({
+      role: roleExpr,
+      ctcs: sql<number[]>`array_agg(${offers.ctcTotal})`,
+      contributors: sql<number>`count(distinct ${offers.candidateId})::int`,
+    })
     .from(offers)
     .where(and(verified, inArray(roleExpr, roles)))
     .groupBy(roleExpr);

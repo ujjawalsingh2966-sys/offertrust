@@ -4,7 +4,7 @@ import { rateLimits } from "../db/schema/infra";
 import { RATE_LIMITS } from "../domain/rate-limit";
 import type { RateLimitPolicyName } from "../http/deps";
 
-// shortcut: expired window rows are never purged, add a cron DELETE when the table grows large.
+// Scheduled maintenance purges counters older than the longest active window.
 
 function windowOf(policy: RateLimitPolicyName, now: Date) {
   const { limit, windowSeconds } = RATE_LIMITS[policy];

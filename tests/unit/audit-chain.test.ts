@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import fc from "fast-check";
 import {
   GENESIS_HASH,
   canonicalize,
@@ -62,4 +63,17 @@ describe("audit-chain", () => {
 
     expect(verifyChain(build(3).slice(1))).toEqual({ ok: false, brokenSeq: 2 });
   });
+});
+
+it("property: modifying any event in an arbitrary chain identifies the first altered row", () => {
+  fc.assert(
+    fc.property(fc.integer({ min: 1, max: 40 }), fc.nat(), (length, pick) => {
+      const chain = build(length);
+      const index = pick % length;
+      expect(verifyChain(chain)).toMatchObject({ ok: true, count: length });
+      chain[index] = { ...chain[index]!, fields: f("modified-event") };
+      expect(verifyChain(chain)).toEqual({ ok: false, brokenSeq: index + 1 });
+    }),
+    { numRuns: 200 },
+  );
 });

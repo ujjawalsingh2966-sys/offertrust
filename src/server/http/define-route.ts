@@ -2,10 +2,11 @@ import { randomUUID } from "node:crypto";
 import { ZodError, type z } from "zod";
 import type { RATE_LIMITS } from "../domain/rate-limit";
 import { cookieName, type SessionUser, type UserRole } from "../services/session";
+import { assertCronRequest } from "../security/cron";
 import { getDeps, type Deps } from "./deps";
 import { AppError, ERROR_STATUS } from "./errors";
 
-export type RouteAuth = readonly UserRole[] | "PUBLIC" | "ANY_AUTHENTICATED";
+export type RouteAuth = readonly UserRole[] | "PUBLIC" | "ANY_AUTHENTICATED" | "CRON";
 type Schema = z.ZodType;
 type Params = Record<string, string | string[]>;
 
@@ -14,7 +15,7 @@ const STATE_CHANGING = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 const NO_STORE = { "Cache-Control": "no-store" };
 
 export type RouteContext<A extends RouteAuth, B, Q> = {
-  actor: A extends "PUBLIC" ? SessionUser | null : SessionUser;
+  actor: A extends "PUBLIC" | "CRON" ? SessionUser | null : SessionUser;
   body: B;
   query: Q;
   params: Params;
@@ -68,7 +69,13 @@ function mapError(error: unknown, request: Request): Response {
   const correlationId = randomUUID();
   // Only the error name and stack frames are logged: messages can embed SQL, tokens or document text.
   const frames =
-    error instanceof Error ? error.stack?.split("\n").slice(1, 6).join("\n") : undefined;
+    error instanceof Error
+      ? error.stack
+          ?.split("\n")
+          .filter((line) => /^\s+at /.test(line))
+          .slice(0, 5)
+          .join("\n")
+      : undefined;
   console.error(
     JSON.stringify({
       level: "error",
@@ -175,7 +182,8 @@ export function defineRoute<
 
       // 2. Session. Resolved before rate limiting so per-user limits (uploads, reports) can key on the user.
       let actor: SessionUser | null = null;
-      if (config.roles !== "PUBLIC") {
+      if (config.roles === "CRON") assertCronRequest(request);
+      if (config.roles !== "PUBLIC" && config.roles !== "CRON") {
         const token = readCookie(request, cookieName(process.env.NODE_ENV === "production"));
         actor = token ? await deps.getSessionUser(token) : null;
         if (!actor) throw new AppError("UNAUTHENTICATED", "Authentication required");

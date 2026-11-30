@@ -121,7 +121,7 @@ export function ApiForm(p: {
   success: string;
   extra?: Record<string, unknown>;
   multipart?: boolean;
-  /** Live check that ctcFixed + ctcVariable = ctcTotal. */
+  /** Live check that ctcFixed + ctcVariable <= ctcTotal. */
   sumCheck?: boolean;
   danger?: boolean;
   keepOnSuccess?: boolean;
@@ -137,8 +137,8 @@ export function ApiForm(p: {
   const checkSum = (form: HTMLFormElement) => {
     if (!p.sumCheck) return;
     const f = new FormData(form);
-    const bad = num(f, "ctcFixed") + num(f, "ctcVariable") !== num(f, "ctcTotal");
-    setSumErr(bad ? "Fixed plus Variable must equal total CTC" : "");
+    const bad = num(f, "ctcFixed") + num(f, "ctcVariable") > num(f, "ctcTotal");
+    setSumErr(bad ? "Fixed plus Variable must not exceed total CTC" : "");
   };
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();

@@ -10,30 +10,48 @@ export { schema };
 export type Db = PgDatabase<PgQueryResultHKT, typeof schema>;
 export type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 
-let db: Db | undefined;
-let ready: Promise<void> = Promise.resolve();
+type Connection = { db: Db; ready: Promise<void>; close: () => Promise<void> };
+// Next bundles routes and Server Components separately; they must share one PGlite instance.
+const shared = globalThis as typeof globalThis & { offertrustConnection?: Connection };
 
-/** Lazy singleton. `postgres(ql)://` uses a pg Pool; `pglite://memory` or `pglite://<dir>` uses PGlite. */
+/** Lazy process-wide connection shared across Next route and Server Component bundles. */
 export function getDb(): Db {
-  if (db) return db;
+  if (shared.offertrustConnection) return shared.offertrustConnection.db;
   const url = process.env.DATABASE_URL ?? "";
   if (/^postgres(ql)?:\/\//.test(url)) {
     const max = Number(process.env.DB_POOL_MAX) || 5;
-    db = drizzlePg({ client: new Pool({ connectionString: url, max }), schema });
+    const pool = new Pool({ connectionString: url, max });
+    shared.offertrustConnection = {
+      db: drizzlePg({ client: pool, schema }),
+      ready: Promise.resolve(),
+      close: () => pool.end(),
+    };
   } else if (url.startsWith("pglite://")) {
     const dir = url.slice("pglite://".length);
-    const local = drizzlePglite({ client: new PGlite(dir === "memory" ? undefined : dir), schema });
-    ready = migratePglite(local, { migrationsFolder: "drizzle" });
-    db = local;
+    const client = new PGlite(dir === "memory" ? undefined : dir);
+    const local = drizzlePglite({ client, schema });
+    shared.offertrustConnection = {
+      db: local,
+      ready: migratePglite(local, { migrationsFolder: "drizzle" }),
+      close: () => client.close(),
+    };
   } else {
-    // The value is deliberately not echoed: it may be a connection string with a password.
     throw new Error("DATABASE_URL must start with postgres://, postgresql:// or pglite://");
   }
-  return db;
+  return shared.offertrustConnection.db;
 }
 
-/** Resolves once a PGlite database has its migrations applied (immediate for pg). Await before the first query in dev. */
+/** Await local migrations before querying. PostgreSQL migrations run explicitly at deployment. */
 export function dbReady(): Promise<void> {
   getDb();
-  return ready;
+  return shared.offertrustConnection!.ready;
+}
+
+/** Flush persistent local data and release the pool before CLI processes exit. */
+export async function closeDb(): Promise<void> {
+  const connection = shared.offertrustConnection;
+  if (!connection) return;
+  await connection.ready;
+  await connection.close();
+  delete shared.offertrustConnection;
 }

@@ -6,3 +6,6 @@ next-env.d.ts
 drizzle
 
 .next-e2e/
+
+.data/
+competitor-analysis/
