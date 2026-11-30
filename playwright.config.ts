@@ -1,10 +1,8 @@
-import { rmSync } from "node:fs";
 import { defineConfig, devices } from "@playwright/test";
 
 const PORT = 3100;
 export const DEMO_PASSWORD = "Demo@12345!";
-// Fresh database per run: wiped here, then seeded by the webServer command before `next start`.
-rmSync(".data/e2e", { recursive: true, force: true });
+const skipBuild = !process.env.CI && process.env.PLAYWRIGHT_SKIP_BUILD === "1";
 
 export default defineConfig({
   testDir: "tests/e2e",
@@ -14,9 +12,13 @@ export default defineConfig({
   fullyParallel: false,
   retries: process.env.CI ? 1 : 0,
   reporter: [["list"]],
-  use: { baseURL: `http://localhost:${PORT}`, ...devices["Desktop Chrome"], trace: "off" },
+  use: {
+    baseURL: `http://localhost:${PORT}`,
+    ...devices["Desktop Chrome"],
+    trace: "off",
+  },
   webServer: {
-    command: `npm run build && npm run seed && npm run start -- -p ${PORT}`,
+    command: `${skipBuild ? "" : "npm run build && "}npm run seed:e2e && npm run start -- -p ${PORT}`,
     url: `http://localhost:${PORT}/api/health`,
     reuseExistingServer: false,
     timeout: 420_000,

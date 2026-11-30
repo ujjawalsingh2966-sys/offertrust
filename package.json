@@ -15,6 +15,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "seed:e2e": "tsx scripts/seed-e2e.ts",
     "seed": "tsx --env-file-if-exists=.env scripts/seed.ts",
     "test:coverage": "vitest run --coverage",
     "bootstrap:admin": "tsx --env-file-if-exists=.env scripts/bootstrap-admin.ts",

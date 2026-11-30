@@ -75,6 +75,10 @@ a {
   text-underline-offset: 3px;
 }
 
+p a {
+  text-decoration-line: underline;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

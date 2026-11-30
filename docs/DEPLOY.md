@@ -2,28 +2,29 @@
 
 Use PowerShell from the repository root. Keep production credentials in the hosting provider's secret settings. Never paste credentials into chat or commit them.
 
-## 1. Publish from another authenticated machine
+## 1. Publish `main` to GitHub
 
-Work only on `main`. Do not run `git push` or `gh auth login` on this laptop, and do not change global Git configuration.
+Target: https://github.com/ujjawalsingh2966-sys/offertrust.git. Work only on `main`; never force-push or run `gh auth login` on this laptop.
 
-After local validation and commits, prepare a transferable bundle on this laptop:
+The user has authorized pushing from this laptop. Its currently saved GitHub account (`dinamsingh`) receives HTTP 403 for the target repository. The repository owner must grant that account write access or push from a machine already authenticated as the owner. Do not paste tokens into chat or commands.
 
-```powershell
-git bundle create offertrust-main.bundle main
-```
-
-The bundle is ignored by Git. Transfer it to another machine already authenticated as the owner of `ujjawalsingh2966-sys/offertrust`. The user performs the final push there. For an existing clean checkout of the target repository, on `main`:
+On a machine with write access, from this checkout:
 
 ```powershell
 git remote get-url origin
-# Confirm: https://github.com/ujjawalsingh2966-sys/offertrust.git
-git bundle verify C:\path\to\offertrust-main.bundle
-git fetch C:\path\to\offertrust-main.bundle main
-git merge --ff-only FETCH_HEAD
 git push origin main
 ```
 
-For an empty repository, clone the bundle into a new directory, set `origin` to the target repository, and push `main` from that authenticated machine. Never force-push; if histories differ, reconcile them first. Check the GitHub Actions run after publishing.
+An ignored `offertrust-main.bundle` can transfer the commits to another authenticated machine. For an empty target repository:
+
+```powershell
+git clone C:\path\to\offertrust-main.bundle offertrust
+cd offertrust
+git remote set-url origin https://github.com/ujjawalsingh2966-sys/offertrust.git
+git push origin main
+```
+
+For an existing checkout, verify the bundle, fetch its `main`, and merge with `--ff-only` before pushing. If histories differ, reconcile them without force-pushing.
 
 ## 2. Neon database
 
