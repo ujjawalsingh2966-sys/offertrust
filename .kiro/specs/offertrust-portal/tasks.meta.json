@@ -1,0 +1,764 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Initialize the repository and hygiene files (ask user for commit identity)": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021586733
+      },
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021631992
+      },
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021731548
+      }
+    ],
+    "1.2 Scaffold the Next.js 16 application": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021588806
+      },
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021748291
+      },
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796023372799
+      }
+    ],
+    "1.3 Add environment validation": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021589118
+      },
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796023381809
+      },
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796023828960
+      }
+    ],
+    "1.4 Add `src/proxy.ts` security headers and nonce": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021589600
+      },
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796023382094
+      },
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796023829214
+      }
+    ],
+    "1.5 Add the GitHub Actions workflow": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021589969
+      },
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796023836100
+      }
+    ],
+    "2.1 Verify the drizzle and PGlite toolchain": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021590479
+      }
+    ],
+    "2.2 Schema part A (identity, organizations, offers, documents)": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021590969
+      }
+    ],
+    "2.3 Schema part B (consent, notifications, fraud, blacklist, audit, rate limits, cache)": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021591231
+      }
+    ],
+    "2.4 Client factory, migrations, audit trigger": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021591467
+      }
+    ],
+    "2.5 Test harness and schema constraint tests": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021591731
+      }
+    ],
+    "2.6 Audit chain domain, service and CLI": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021592034
+      }
+    ],
+    "2.7 Audit chain tests (required)": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021592810
+      }
+    ],
+    "3.1 Rate limiter": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021593175
+      }
+    ],
+    "3.3 Password hashing and sessions": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021593406
+      }
+    ],
+    "3.4 `defineRoute` pipeline and error mapping": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021593629
+      }
+    ],
+    "3.5 Auth service and routes": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021593917
+      }
+    ],
+    "3.6 Layout, auth pages and role shells": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021594195
+      }
+    ],
+    "3.7 Health route and bootstrap admin": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021594577
+      }
+    ],
+    "3.8 RBAC matrix harness (required)": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021595119
+      }
+    ],
+    "3.9 Authentication security tests (required)": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021595469
+      }
+    ],
+    "4.1 Ask user for the GitHub target and push as that account": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021595785
+      }
+    ],
+    "4.2 Ask user for Neon and Vercel setup; generate keys": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021596009
+      }
+    ],
+    "4.3 Predeploy migrations and first deploy": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021596318
+      }
+    ],
+    "4.4 Smoke script skeleton and live check": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021596526
+      }
+    ],
+    "5.1 Notification service, routes and header count": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021596746
+      }
+    ],
+    "5.2 Organization and membership service": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021596947
+      }
+    ],
+    "5.3 DNS TXT check (cut-first item)": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021597173
+      }
+    ],
+    "5.4 User administration service and routes": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021597391
+      }
+    ],
+    "5.5 Pages for this slice": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021597568
+      }
+    ],
+    "5.6 Slice tests (required)": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021597797
+      }
+    ],
+    "6.1 Encryption and document service": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021598007
+      }
+    ],
+    "6.3 Pure domain functions with unit tests": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021598258
+      }
+    ],
+    "6.4 Write property test for lifecycle transitions (required)": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021598575
+      }
+    ],
+    "6.5 Letter signing and public key (cut-first item)": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021598868
+      }
+    ],
+    "6.7 Official letter generation": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021599113
+      }
+    ],
+    "6.8 Offer issuance service and route": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021599342
+      }
+    ],
+    "6.9 Offer reads, lifecycle transitions and lazy expiry": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021599560
+      }
+    ],
+    "6.10 Scheduled expiry route (cut-first item)": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021599786
+      }
+    ],
+    "6.11 Pages for this slice": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021600057
+      }
+    ],
+    "6.12 Slice tests (required)": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021600332
+      }
+    ],
+    "7.1 Deterministic risk analyzer": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021600569
+      }
+    ],
+    "7.3 PDF text extraction and rule extractor": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021600827
+      }
+    ],
+    "7.6 Upload service and route": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021601017
+      }
+    ],
+    "7.7 Review queues": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021601208
+      }
+    ],
+    "7.8 Public verification service, route and page": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021601391
+      }
+    ],
+    "7.9 Pages for upload and queues": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021601645
+      }
+    ],
+    "7.10 Sample letters and fixtures": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021601951
+      }
+    ],
+    "7.11 Slice tests (required)": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021602172
+      }
+    ],
+    "8.1 Ask user for the Gemini key": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021602390
+      }
+    ],
+    "8.2 Gemini client": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021602623
+      }
+    ],
+    "8.3 Extraction cache (cut-first item)": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021602860
+      }
+    ],
+    "8.4 Integrate into the upload pipeline and UI": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021603138
+      }
+    ],
+    "8.5 Gemini tests with a test double (required)": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021603389
+      }
+    ],
+    "9.1 Consent projection": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021603663
+      }
+    ],
+    "9.2 Write property test for consent projection (required)": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021603910
+      }
+    ],
+    "9.3 Consent request lifecycle": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021604112
+      }
+    ],
+    "9.4 Enforced reads, other-offer check, access log": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021604390
+      }
+    ],
+    "9.5 Discoverable setting (cut-first item)": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021604596
+      }
+    ],
+    "9.6 Pages for this slice": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021604823
+      }
+    ],
+    "9.7 Consent tests (required)": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021605134
+      }
+    ],
+    "9.8 Write property test for revocation (required)": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021605350
+      }
+    ],
+    "10.1 Fraud report service and routes": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021605564
+      }
+    ],
+    "10.2 Blacklist entries, public list, appeals": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021605864
+      }
+    ],
+    "10.3 Enforcement hooks": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021606114
+      }
+    ],
+    "10.4 Pages for this slice": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021606356
+      }
+    ],
+    "10.5 Slice tests (required)": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021606604
+      }
+    ],
+    "11.1 k-anonymity domain function": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021607092
+      }
+    ],
+    "11.2 Write property test for k-anonymity (required)": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021608169
+      }
+    ],
+    "11.3 Transparency and compare services and routes": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021608399
+      }
+    ],
+    "11.4 Coordinator and admin services and routes": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021608665
+      }
+    ],
+    "11.5 Pages for this slice": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021608913
+      }
+    ],
+    "11.6 Slice tests (required)": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021609127
+      }
+    ],
+    "12. Checkpoint - Backend complete": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021609360
+      }
+    ],
+    "13.1 UX brief and Round 1: three hero-screen directions": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021609640
+      }
+    ],
+    "13.2 DECISION POINT 1: user picks a direction": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021609972
+      }
+    ],
+    "13.3 Round 2: three variations of the chosen direction": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021610241
+      }
+    ],
+    "13.4 DECISION POINT 2: user picks the winner": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021610480
+      }
+    ],
+    "13.5 Round 3: critique against the brief": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021610717
+      }
+    ],
+    "13.6 Round 4: lock the design system": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021610965
+      }
+    ],
+    "14.1 Round 5 mocks for the remaining key screens": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021611174
+      }
+    ],
+    "14.2 DECISION POINT 3: user picks per screen": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021611387
+      }
+    ],
+    "14.3 Shared components": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021611650
+      }
+    ],
+    "14.4 Candidate screens": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021611899
+      }
+    ],
+    "14.5 HR and Company_Admin screens": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021612144
+      }
+    ],
+    "14.6 Admin, coordinator, public and auth screens": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021612371
+      }
+    ],
+    "14.7 Accessibility pass and component tests": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021612551
+      }
+    ],
+    "15.1 Seed script": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021612738
+      }
+    ],
+    "15.2 Seed tests (required)": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021612917
+      }
+    ],
+    "15.3 Playwright setup": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021613094
+      }
+    ],
+    "15.4 End-to-end: letters and public verification": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021613322
+      }
+    ],
+    "15.5 End-to-end: consent and fraud flows": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021613594
+      }
+    ],
+    "15.6 Accessibility tests (required)": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021613942
+      }
+    ],
+    "15.7 CI end-to-end job": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021614160
+      }
+    ],
+    "15.8 Coverage thresholds": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021614380
+      }
+    ],
+    "16.1 README core": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021614608
+      }
+    ],
+    "16.2 Problem-statement coverage table": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021614879
+      }
+    ],
+    "16.3 API reference and sync test (required)": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021615136
+      }
+    ],
+    "17.1 Ask user to approve production seeding": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021615333
+      }
+    ],
+    "17.2 Complete the smoke script and run it live": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021615596
+      }
+    ],
+    "17.3 Playwright smoke against the live URL": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021615871
+      }
+    ],
+    "17.4 Record verified facts in the README": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021616180
+      }
+    ],
+    "18. Final checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "951ed828-09b5-443e-b81e-988b88d2233a",
+        "chatSessionId": "sess_a6480a34-81d3-4d04-bf20-5e22bbb96587",
+        "timestamp": 1796021616418
+      }
+    ]
+  }
+}
