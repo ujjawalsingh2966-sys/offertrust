@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import type { Db } from "../db/client";
+import { users } from "../db/schema/identity";
 import { blacklistEntries } from "../db/schema/fraud";
 import { offers, offerStatusHistory, type RiskSignalRecord } from "../db/schema/offers";
 import { orgMemberships, organizations } from "../db/schema/organizations";
@@ -213,6 +214,16 @@ export async function processUpload(
       : null;
 
   return db.transaction(async (tx) => {
+    // Serialize only the commit phase, never the OCR/model call. A retry that
+    // lost the race returns the already committed receipt without orphan storage.
+    await tx.execute(sql`select id from ${users} where id = ${actor.id} for update`);
+    const [existing] = await tx
+      .select()
+      .from(offers)
+      .where(and(eq(offers.candidateId, actor.id), eq(offers.letterHash, hash)))
+      .orderBy(asc(offers.createdAt))
+      .limit(1);
+    if (existing) return toOutcome(existing, false);
     const doc = await storeDocument(tx, { bytes, mime: "application/pdf", kind: "OFFER_LETTER" });
     const [row] = await tx
       .insert(offers)

@@ -129,7 +129,11 @@ describe("login", () => {
   });
 
   it("sets Secure on the cookie in production with the __Host- name", async () => {
-    await makeUser(t.db, { email: "prod@example.com", passwordHash: await hashPassword(PW) });
+    await makeUser(t.db, {
+      email: "prod@example.com",
+      emailVerified: true,
+      passwordHash: await hashPassword(PW),
+    });
     vi.stubEnv("NODE_ENV", "production");
     try {
       const res = await call(login, "POST", "/api/auth/login", {

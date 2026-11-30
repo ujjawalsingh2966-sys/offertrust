@@ -74,7 +74,7 @@ export function RegisterForm({ institutions, orgs }: { institutions: Option[]; o
         <Alert tone="success" title="Account created.">
           {verifySent
             ? "We sent a verification email to your inbox — verify it before logging in. "
-            : ""}
+            : "If email verification is required, delivery was not confirmed. Use Resend verification on the login page. "}
           {role === "CANDIDATE"
             ? ""
             : "Your access starts once an administrator approves your organization or membership. "}

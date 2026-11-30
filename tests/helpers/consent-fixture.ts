@@ -11,7 +11,7 @@ export async function consentFixture(f: F, opts: { others?: number } = {}) {
   const org = await f.makeOrg(f.db, { status: "VERIFIED" });
   const hr = f.login(await f.makeUser(f.db, { role: "HR" }));
   await f.db.insert(orgMemberships).values({ orgId: org.id, userId: hr.id, status: "APPROVED" });
-  const candidate = f.login(await f.makeUser(f.db));
+  const candidate = f.login(await f.makeUser(f.db, { privacyDiscoverable: true }));
   const offer = (o: Partial<typeof offers.$inferInsert>) =>
     f.db
       .insert(offers)

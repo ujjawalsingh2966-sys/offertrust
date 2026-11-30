@@ -283,6 +283,7 @@ Generated from `src/app/api/**/route.ts` by `npm run docs:api` (`scripts/gen-api
 | POST   | `/api/auth/logout`                 | ANY_AUTHENTICATED                            | Destroy the session                                                           |
 | GET    | `/api/auth/me`                     | ANY_AUTHENTICATED                            | Current user                                                                  |
 | POST   | `/api/auth/register`               | PUBLIC                                       | Register as candidate, company admin or HR (HR joins a verified organization) |
+| POST   | `/api/auth/resend-verification`    | PUBLIC                                       | Credential-bound, rate-limited verification recovery                          |
 | POST   | `/api/auth/verify-email`           | PUBLIC                                       | Verify user email using a Firebase ID token                                   |
 | GET    | `/api/blacklist`                   | PUBLIC                                       | Public blacklist of enforced entries (appeal label shown)                     |
 | GET    | `/api/compare`                     | CANDIDATE                                    | Candidate's own offers next to aggregated peer data (k-anonymity suppressed)  |
@@ -376,11 +377,13 @@ Hosting, database, migrations and the post-deploy smoke check are described in [
 
 ## Known limitations and shortcuts
 
-- **No email verification.** There is no outbound email provider, so ownership of a registered email is not verified. Issued offers link to an existing candidate account by email; an unclaimed offer can also be linked when the addressee uploads the matching PDF.
-- **No OCR.** Text is extracted only from PDFs with a text layer. Scanned image-only letters yield a `MISSING_FIELDS` signal and go to manual review.
+- **Email verification:** Firebase configuration is required for production registration. Delivery, legacy UID reconciliation and domain setup need staging validation; see `docs/RELEASE-HARDENING.md`.
+- **OCR:** scanned PDFs are rasterized with bounded dimensions/pages before Tesseract. Worker packaging and language resources require deployment validation; failures fall back to manual review.
 - **Public verification knows only portal letters.** A letter that was neither issued through the portal nor uploaded and reviewed returns "not found".
 - **`/api/transparency` is not cached.** Every `/api` response is sent `no-store`.
 - **Notifications are pull-based.** Pages read them on load; there is no push channel and no email.
 - **Single UI direction.** The "three directions, three variations" design exploration was skipped to meet the deadline; see `docs/design-system.md`.
 - **Offers issued before registration need claiming.** Registration does not automatically attach earlier issued offers; the addressee can claim one by uploading its matching PDF.
 - **Property testing scope.** Generated property checks cover encryption, Ed25519 signatures, Indian rupee formatting/parsing, risk determinism and AI signal preservation, canonical audit serialization, lifecycle transitions, consent projection and immediate revocation, k-anonymity and latest-per-contributor selection, rate limiting, and audit concurrency; the PDF round-trip property runs a bounded generated sample.
+
+Release notes and remaining integration limitations: [Trust and activation release](docs/RELEASE-HARDENING.md).

@@ -78,6 +78,8 @@ export async function register(
   db: Db,
   input: RegisterInput,
 ): Promise<{ userId: string; firebaseCustomToken?: string }> {
+  if (process.env.NODE_ENV === "production" && !isFirebaseConfigured())
+    throw new AppError("FORBIDDEN", "Email verification is temporarily unavailable");
   const policyError = validatePasswordPolicy(input.password);
   if (policyError) throw fieldError("password", policyError);
   const passwordHash = await hashPassword(input.password);
@@ -101,13 +103,6 @@ export async function register(
             graduationYear: input.graduationYear,
           })
           .returning({ id: users.id });
-        // Auto-attach any issued offers addressed to this email before the candidate registered.
-        await tx
-          .update(offers)
-          .set({ candidateId: userId })
-          .where(
-            and(sql`lower(${offers.candidateEmail}) = ${input.email}`, isNull(offers.candidateId)),
-          );
       } else if (input.role === "COMPANY_ADMIN") {
         if (domainOf(input.email) !== input.emailDomain) {
           throw fieldError("emailDomain", "Email domain must match the organization domain");
@@ -185,8 +180,13 @@ export async function register(
       return { userId };
     });
     if (isFirebaseConfigured()) {
-      const firebaseCustomToken = await createVerificationCustomToken(input.email).catch((err) => {
-        console.warn("[firebase] custom token creation failed:", err);
+      const firebaseCustomToken = await createVerificationCustomToken(
+        input.email,
+        result.userId,
+      ).catch((err) => {
+        console.warn("[firebase] verification setup failed", {
+          name: err instanceof Error ? err.name : "Error",
+        });
         return null;
       });
       if (firebaseCustomToken) return { ...result, firebaseCustomToken };
@@ -230,12 +230,21 @@ export async function login(
     });
     throw new AppError("UNAUTHENTICATED", GENERIC_LOGIN_ERROR);
   }
+  if (process.env.NODE_ENV === "production" && !row.emailVerified && !isFirebaseConfigured())
+    throw new AppError("FORBIDDEN", "Email verification is temporarily unavailable");
   if (isFirebaseConfigured() && !row.emailVerified) {
-    const verifiedInFirebase = await isFirebaseEmailVerified(row.email).catch(() => false);
+    const verifiedInFirebase = await isFirebaseEmailVerified(row.email, row.id).catch(() => false);
     if (!verifiedInFirebase) {
       throw new AppError("FORBIDDEN", "Please verify your email before signing in");
     }
     await db.update(users).set({ emailVerified: true }).where(eq(users.id, row.id));
+    row.emailVerified = true;
+  }
+  if (row.emailVerified) {
+    await db
+      .update(offers)
+      .set({ candidateId: row.id })
+      .where(and(sql`lower(${offers.candidateEmail}) = ${row.email}`, isNull(offers.candidateId)));
   }
   const session = await createSession(db, row.id, now);
   await appendAudit(db, {
@@ -314,4 +323,37 @@ export async function bootstrapAdmins(
     });
   }
   return created;
+}
+
+/** Credential-bound resend: never grants a session or accepts an arbitrary existing email. */
+export async function resendVerification(db: Db, input: z.infer<typeof loginSchema>) {
+  const budget = await rateLimit(
+    db,
+    `verificationResend:email:${input.email}`,
+    "verificationResend",
+  );
+  if (!budget.allow)
+    throw new AppError("RATE_LIMITED", "Too many verification requests", {
+      retryAfterSeconds: budget.retryAfterSeconds,
+    });
+  const [row] = await db
+    .select()
+    .from(users)
+    .where(sql`lower(${users.email}) = ${input.email}`);
+  const valid = row
+    ? await verifyPassword(row.passwordHash, input.password)
+    : await verifyDummy(input.password);
+  if (!row || !valid || row.status !== "ACTIVE")
+    throw new AppError("UNAUTHENTICATED", GENERIC_LOGIN_ERROR);
+  if (!isFirebaseConfigured())
+    throw new AppError("FORBIDDEN", "Email verification is temporarily unavailable");
+  const firebaseCustomToken = await createVerificationCustomToken(row.email, row.id).catch(
+    () => null,
+  );
+  if (!firebaseCustomToken)
+    throw new AppError(
+      "FORBIDDEN",
+      "Verification recovery is unavailable. Contact support; your account is preserved.",
+    );
+  return { firebaseCustomToken };
 }

@@ -9,13 +9,13 @@ import { applyEmailVerificationCode } from "@/lib/firebase-client";
 function VerifyEmailInner() {
   const params = useSearchParams();
   const oobCode = params.get("oobCode");
-  const [status, setStatus] = useState<"verifying" | "verified" | "error">("verifying");
+  const [status, setStatus] = useState<"verifying" | "verified" | "error" | "unknown">("verifying");
 
   useEffect(() => {
     let active = true;
     if (!oobCode) {
       queueMicrotask(() => {
-        if (active) setStatus("verified");
+        if (active) setStatus("unknown");
       });
       return;
     }
@@ -31,6 +31,14 @@ function VerifyEmailInner() {
     };
   }, [oobCode]);
 
+  if (status === "unknown") {
+    return (
+      <Alert tone="info" title="Check your verification status">
+        If Firebase already confirmed your email, log in to synchronize your account. Opening this
+        page alone does not verify an email. <Link href="/login">Log in</Link>.
+      </Alert>
+    );
+  }
   if (status === "verifying") {
     return <Alert tone="info" title="Verifying your email address…" />;
   }

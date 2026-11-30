@@ -141,7 +141,7 @@ describe("POST /api/public/verify", () => {
       })
       .returning();
     expect(await (await post({ sha256: sha256(pdf) })).json()).toMatchObject({
-      status: "EXPIRED",
+      status: "RESTRICTED",
       issuer: { blacklisted: true },
     });
     await db

@@ -7,7 +7,14 @@ import { getPublicKeyPem, verify } from "../security/signing";
 import { expireStaleOffers, istDate } from "./offers";
 
 export type PublicVerifyResult = {
-  status: "VERIFIED" | "EXPIRED" | "REJECTED" | "CODE_HASH_MISMATCH" | "NOT_REGISTERED";
+  status:
+    | "VERIFIED"
+    | "EXPIRED"
+    | "REJECTED"
+    | "CODE_HASH_MISMATCH"
+    | "NOT_REGISTERED"
+    | "INTEGRITY_FAILED"
+    | "RESTRICTED";
   issuer?: { name: string; blacklisted: boolean; underAppeal?: boolean };
   role?: string;
   issuedOn?: string;
@@ -94,10 +101,17 @@ export async function publicVerify(
       signatureValid = false;
     }
   }
+  const issuer = await issuerOf(db, hit.orgId);
+  if (hit.source === "ISSUED" && signatureValid !== true) signatureValid = false;
   return {
-    status:
-      hit.verificationStatus === "PENDING_VERIFICATION" ? "NOT_REGISTERED" : hit.verificationStatus,
-    issuer: await issuerOf(db, hit.orgId),
+    status: issuer?.blacklisted
+      ? "RESTRICTED"
+      : signatureValid === false
+        ? "INTEGRITY_FAILED"
+        : hit.verificationStatus === "PENDING_VERIFICATION"
+          ? "NOT_REGISTERED"
+          : hit.verificationStatus,
+    issuer,
     ...(hit.roleTitle && { role: hit.roleTitle }),
     issuedOn: istDate(hit.createdAt),
     ...(signatureValid !== undefined && { signatureValid }),

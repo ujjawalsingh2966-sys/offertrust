@@ -1,22 +1,66 @@
-// OCR fallback for image-only PDFs via Tesseract.js. Server-only.
+// Bounded server-side PDF rasterization followed by Tesseract image recognition.
 import { createWorker } from "tesseract.js";
-
-/**
- * Attempts OCR on raw document bytes when PDF text extraction yields < 50 chars.
- * shortcut: passes raw bytes to Tesseract.js and returns empty string if the container
- * cannot be decoded directly; upgrade with a PDF-to-PNG rasterizer for multi-page scans.
- */
+import { getDocumentProxy, renderPageAsImage } from "unpdf";
+import { PDF_MAX_BYTES, PDF_MAX_PAGES } from "./pdf-text";
+let active = 0;
 export async function ocrPdfBytes(pdfBytes: Uint8Array): Promise<string> {
+  if (
+    active >= 2 ||
+    pdfBytes.length > PDF_MAX_BYTES ||
+    Buffer.from(pdfBytes.subarray(0, 5)).toString() !== "%PDF-"
+  )
+    return "";
+  active++;
   let worker: Awaited<ReturnType<typeof createWorker>> | null = null;
+  let pdf: Awaited<ReturnType<typeof getDocumentProxy>> | null = null;
+  let expired = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const work = async () => {
+    try {
+      pdf = await getDocumentProxy(new Uint8Array(pdfBytes));
+      if (expired || pdf.numPages > PDF_MAX_PAGES) return "";
+      worker = await createWorker("eng");
+      if (expired) {
+        await worker.terminate();
+        return "";
+      }
+      const text: string[] = [];
+      for (let n = 1; n <= pdf.numPages && !expired; n++) {
+        const page = await pdf.getPage(n);
+        const viewport = page.getViewport({ scale: 1.5 });
+        if (viewport.width * viewport.height > 4_000_000) return "";
+        const image = await renderPageAsImage(pdf, n, {
+          scale: 1.5,
+          canvasImport: () => import("@napi-rs/canvas"),
+        });
+        if (expired) return "";
+        const result = await worker.recognize(Buffer.from(image));
+        text.push(result.data.text.slice(0, 100_000));
+      }
+      return text.join("\n").trim();
+    } finally {
+      if (worker) await worker.terminate().catch(() => {});
+      if (pdf) await pdf.loadingTask.destroy().catch(() => {});
+      active--;
+    }
+  };
   try {
-    worker = await createWorker("eng");
-    const {
-      data: { text },
-    } = await worker.recognize(Buffer.from(pdfBytes));
-    return text.trim();
+    return await Promise.race([
+      work(),
+      new Promise<string>((resolve) => {
+        timer = setTimeout(() => {
+          expired = true;
+          // Interrupt recognition; late worker initialization also observes expired.
+          const current = worker as Awaited<ReturnType<typeof createWorker>> | null;
+          if (current) void current.terminate().catch(() => {});
+          resolve("");
+        }, 20_000);
+      }),
+    ]);
   } catch {
     return "";
   } finally {
-    if (worker) await worker.terminate().catch(() => {});
+    expired = true;
+    clearTimeout(timer);
   }
 }

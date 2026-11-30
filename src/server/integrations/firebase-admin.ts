@@ -28,7 +28,10 @@ async function getFirebaseApp(): Promise<App | null> {
 }
 
 /** Ensures a Firebase user exists for `email` and returns a short-lived custom token so the client can trigger sendEmailVerification(). */
-export async function createVerificationCustomToken(email: string): Promise<string | null> {
+export async function createVerificationCustomToken(
+  email: string,
+  applicationUserId: string,
+): Promise<string | null> {
   const app = await getFirebaseApp();
   if (!app) return null;
   const { getAuth } = await import("firebase-admin/auth");
@@ -36,20 +39,25 @@ export async function createVerificationCustomToken(email: string): Promise<stri
   let uid: string;
   try {
     uid = (await auth.getUserByEmail(email)).uid;
-  } catch {
-    uid = (await auth.createUser({ email })).uid;
+  } catch (error) {
+    if ((error as { code?: string }).code !== "auth/user-not-found") throw error;
+    uid = (await auth.createUser({ uid: applicationUserId, email })).uid;
   }
+  if (uid !== applicationUserId) throw new Error("Provider identity requires ownership recovery");
   return auth.createCustomToken(uid);
 }
 
 /** Checks Firebase Auth directly whether `email` has been verified (used during login sync). */
-export async function isFirebaseEmailVerified(email: string): Promise<boolean> {
+export async function isFirebaseEmailVerified(
+  email: string,
+  applicationUserId: string,
+): Promise<boolean> {
   const app = await getFirebaseApp();
   if (!app) return false;
   const { getAuth } = await import("firebase-admin/auth");
   try {
     const u = await getAuth(app).getUserByEmail(email);
-    return u.emailVerified === true;
+    return u.uid === applicationUserId && u.emailVerified === true;
   } catch {
     return false;
   }
