@@ -6,7 +6,7 @@ OfferTrust is a web portal that lets students, companies and placement offices t
 
 ## Live demo
 
-Live URL: (added after deployment — see docs/DEPLOY.md)
+Live URL: [https://offertrust-dinubihar.vercel.app](https://offertrust-dinubihar.vercel.app)
 
 Ed25519 public key for offline signature checks: `GET /api/public-key` on the live URL. Demo accounts and steps are in [Demo script](#demo-script) and `docs/DEMO.md`.
 

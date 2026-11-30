@@ -31,7 +31,7 @@ Institutions: Demo Institute of Technology, Sample College of Engineering.
 ## What to click
 
 1. **Public check (no login).** Open `/verify`, pick `fixtures/genuine.pdf`: VERIFIED with a valid signature. Pick `fixtures/tampered.pdf`: not verified (same code, different bytes). The file is hashed in the browser and never uploaded.
-2. **Transparency and blacklist.** `/transparency` shows real pay statistics for Acme and Globex Software Engineer and Acme Data Analyst, and "Not enough data" for groups under 5 verified offers. `/blacklist` lists QuickHire (organization), the scammer (HR, under appeal) and Kabir (candidate, masked).
+2. **Transparency and blacklist.** `/transparency` demonstrates privacy suppression: seeded groups show "Not enough data" because each has fewer than 5 distinct registered candidates with verified offers, even when the offer count is higher. `/blacklist` lists QuickHire (organization), the scammer (HR, under appeal) and Kabir (candidate, masked).
 3. **Candidate.** Log in as `asha@students.example`: My offers. Accept the Globex offer. Open `/candidate/upload`, upload `fixtures/scam.pdf`: rejected with reasons (unknown portal code; the issuer-record mismatch is the decisive rejection reason). `/candidate/consent` shows the pending Acme request: approve only some fields and offers, then revoke.
 4. **HR.** Log in as `hr@acme.example`: issue an offer at `/hr/issue` (the letter PDF is generated and signed), review the pending upload at `/hr/review`, request consent at `/hr/consent`. After the candidate revokes, the next read is refused.
 5. **Company admin.** `companyadmin@acme.example` approves `newhr@acme.example` at `/company/members`.

@@ -2,6 +2,14 @@
 
 Use PowerShell from the repository root. Keep production credentials in the hosting provider's secret settings. Never paste credentials into chat or commit them.
 
+## Current deployment
+
+The production app is hosted at https://offertrust-dinubihar.vercel.app using the existing Neon offertrust project. Production configuration uses Node 24.x, a pooled database connection with explicit certificate verification, and fresh secrets saved only in Vercel's Production environment.
+
+Live verification on 30 November 2026 passed all 12 smoke checks, five role logins with persisted sessions, 320px candidate layout, and public verification accessibility. Maintenance authorization returned 401 without the bearer and 200 with it. The deployed application source is commit 7c027ee.
+
+This release was uploaded directly with the authenticated Vercel CLI. GitHub push-triggered deployments require connecting the repository owner's GitHub account to Vercel first; browser authorization is separate from the GitHub chat connector.
+
 ## 1. Publish `main` to GitHub
 
 Target: https://github.com/ujjawalsingh2966-sys/offertrust.git. Work only on `main`; never force-push or run `gh auth login` on this laptop.
@@ -31,7 +39,7 @@ For an existing checkout, verify the bundle, fetch its `main`, and merge with `-
 ## 2. Neon database
 
 1. https://console.neon.tech, create a project (region near your Vercel region).
-2. Dashboard, Connect, tick "Connection pooling", copy the string. It looks like `postgresql://user:pass@ep-xxx-pooler.region.aws.neon.tech/neondb?sslmode=require`. This is `DATABASE_URL`.
+2. Dashboard, Connect, tick "Connection pooling", copy the string. It looks like `postgresql://user:pass@ep-xxx-pooler.region.aws.neon.tech/neondb?sslmode=verify-full`. This is `DATABASE_URL`.
 
 ## 3. Vercel
 
@@ -48,7 +56,7 @@ npm i -g vercel
 vercel login
 vercel link
 vercel env add APP_URL production                 # https://<project>.vercel.app (set after first deploy if unknown, then redeploy)
-vercel env add DATABASE_URL production            # Neon pooled string, sslmode=require
+vercel env add DATABASE_URL production            # Neon pooled string, sslmode=verify-full
 vercel env add DB_POOL_MAX production             # 5
 vercel env add DOCUMENT_ENCRYPTION_KEY production # from gen-keys. Losing it makes stored documents unreadable
 vercel env add SIGNING_PRIVATE_KEY production     # from gen-keys
@@ -76,7 +84,7 @@ The `vercel-build` script runs `node src/server/db/migrate.ts --if-deploy && nex
 The app has to be migrated (the Vercel build does this) before seeding. Seeding is idempotent. Supply APP_URL, DOCUMENT_ENCRYPTION_KEY, SIGNING_PRIVATE_KEY and CRON_SECRET securely in the process environment as well; use the same production keys as the deployment. Do not put real values into the sample commands below.
 
 ```powershell
-$env:DATABASE_URL='postgresql://...pooler...?sslmode=require'
+$env:DATABASE_URL='postgresql://...pooler...?sslmode=verify-full'
 $env:NODE_ENV='production'
 $env:SEED_PASSWORD='<same value as in Vercel>'
 npm run migrate
@@ -115,5 +123,5 @@ Put the live URL at the top of `README.md` and commit it.
 - **Node version.** `package.json` allows `^22.12 || ^24`, but the scripts run `.ts` files directly, which needs Node 22.18+ or 24. Pin Node 24.x in Vercel.
 - **Upload size.** The app caps PDFs at 4 MB (`PDF_MAX_BYTES`); Vercel Functions reject request bodies above 4.5 MB, so the app limit is hit first. Do not raise it.
 - **`serverExternalPackages`.** `next.config.ts` lists `@electric-sql/pglite`; `pg` and `@node-rs/argon2` are external by Next default. `@node-rs/argon2` ships a native binary: install on Linux (Vercel does this on its own build, do not commit `node_modules`).
-- **Neon.** Use the pooled string with `sslmode=require`, and keep `DB_POOL_MAX=5` so serverless instances stay under the connection limit. Neon scale-to-zero makes the first request after idle slow; run the smoke twice if the first run times out.
+- **Neon.** Use the pooled string with `sslmode=verify-full`, and keep `DB_POOL_MAX=5` so serverless instances stay under the connection limit. Neon scale-to-zero makes the first request after idle slow; run the smoke twice if the first run times out.
 - **Cron.** Daily expiry is also done lazily on reads; Vercel Hobby cron runs at most once a day.
