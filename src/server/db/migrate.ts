@@ -1,3 +1,5 @@
+import { mkdirSync } from "node:fs";
+import { dirname } from "node:path";
 // Self-contained (no local imports) so Node can run it directly: `npm run migrate`.
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle as drizzlePglite } from "drizzle-orm/pglite";
@@ -19,6 +21,7 @@ export async function runMigrations(url: string): Promise<void> {
     }
   } else if (url.startsWith("pglite://")) {
     const dir = url.slice("pglite://".length);
+    if (dir !== "memory") mkdirSync(dirname(dir), { recursive: true });
     const client = new PGlite(dir === "memory" ? undefined : dir);
     try {
       await migratePglite(drizzlePglite({ client }), { migrationsFolder });

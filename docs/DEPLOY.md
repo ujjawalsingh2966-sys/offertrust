@@ -6,12 +6,14 @@ Use PowerShell from the repository root. Keep production credentials in the host
 
 Target: https://github.com/ujjawalsingh2966-sys/offertrust.git. Work only on `main`; never force-push or run `gh auth login` on this laptop.
 
-The user has authorized pushing from this laptop. Its currently saved GitHub account (`dinamsingh`) receives HTTP 403 for the target repository. Authenticate Git for this repository as the owner using the credential manager browser flow, or push from a machine already authenticated as the owner. A browser or connector login alone does not switch Git credentials. Do not paste tokens into chat or commands.
+Authenticate Git for this repository as the owner using the credential manager browser flow. Select the owner in repository-local configuration when the machine has multiple accounts. A browser or connector login alone does not switch Git credentials. Do not paste tokens into chat or commands.
 
 On a machine with write access, from this checkout:
 
 ```powershell
 git remote get-url origin
+git config --local credential.username ujjawalsingh2966-sys
+git credential-manager github login --username ujjawalsingh2966-sys --browser
 git push origin main
 ```
 

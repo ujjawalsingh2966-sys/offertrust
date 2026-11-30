@@ -1,3 +1,5 @@
+import { mkdirSync } from "node:fs";
+import { dirname } from "node:path";
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle as drizzlePglite } from "drizzle-orm/pglite";
 import { migrate as migratePglite } from "drizzle-orm/pglite/migrator";
@@ -28,6 +30,7 @@ export function getDb(): Db {
     };
   } else if (url.startsWith("pglite://")) {
     const dir = url.slice("pglite://".length);
+    if (dir !== "memory") mkdirSync(dirname(dir), { recursive: true });
     const client = new PGlite(dir === "memory" ? undefined : dir);
     const local = drizzlePglite({ client, schema });
     shared.offertrustConnection = {
