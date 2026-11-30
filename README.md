@@ -1,14 +1,82 @@
 # OfferTrust Portal
 
-[![CI](https://github.com/ujjawalsingh2966-sys/offertrust/actions/workflows/ci.yml/badge.svg)](https://github.com/ujjawalsingh2966-sys/offertrust/actions/workflows/ci.yml)
+> Signed offer letters, candidate-controlled sharing, and evidence-led recruitment fraud review.
 
-OfferTrust is a web portal that lets students, companies and placement offices tell genuine job offers from fake ones. Companies issue digitally signed offer letters. Candidates upload letters they received, and the portal checks them against the issuer's record and against fraud signals. Anyone can verify a letter by its offer code or the PDF's SHA-256 hash, without uploading the file. HR staff can read another employer's offer details only after the candidate grants consent, and every grant is logged. Fraud reports go through investigation, a public blacklist and an appeal process, and every business action lands in a tamper-evident audit chain. Gemini helps extract fields from letters, but it only advises: the rules engine and human reviewers decide.
+[![CI](https://github.com/ujjawalsingh2966-sys/offertrust/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ujjawalsingh2966-sys/offertrust/actions/workflows/ci.yml?query=branch%3Amain)
+[![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript)](docs/VALIDATION.md)
+[![Build](https://img.shields.io/badge/build-CI_checked-brightgreen)](docs/VALIDATION.md)
+[![Tests](https://img.shields.io/badge/tests-CI_checked-brightgreen)](docs/VALIDATION.md)
+[![Browser](https://img.shields.io/badge/browser-Playwright-2EAD33?logo=playwright)](docs/VALIDATION.md)
+[![Coverage](https://img.shields.io/badge/server_coverage-measured-brightgreen)](docs/VALIDATION.md)
+[![Dependencies](https://img.shields.io/badge/dependencies-production_audit-blue)](docs/VALIDATION.md)
+[![Accessibility](https://img.shields.io/badge/accessibility-axe_checks-blue)](docs/VALIDATION.md)
+[![Signing](https://img.shields.io/badge/signatures-Ed25519-blue)](docs/SECURITY.md)
+[![Storage](https://img.shields.io/badge/storage-AES--256--GCM-blue)](docs/SECURITY.md)
+[![Consent](https://img.shields.io/badge/consent-revocable-blue)](docs/EVALUATION.md)
+[![AI](https://img.shields.io/badge/AI-advisory_only-blue)](docs/CONFIGURATION.md)
+
+**[Live app](https://offertrust-dinubihar.vercel.app) · [Reviewer guide](docs/EVALUATION.md) · [Validation evidence](docs/VALIDATION.md) · [Demo walkthrough](docs/DEMO.md)**
+
+Static badges describe capabilities or recorded CI checks. The CI badge tracks current main; dated results and their scope are in the validation report.
+
+OfferTrust is a web portal that lets students, companies and placement offices tell genuine job offers from fake ones. Companies issue digitally signed offer letters. Candidates upload letters they received, and the portal checks them against the issuer's record and against fraud signals. Anyone can verify a letter by its offer code or the PDF's SHA-256 hash, without uploading the file. HR staff can read another employer's offer details only after the candidate grants consent, and every grant is logged. Fraud reports go through investigation, a public blacklist and an appeal process, and every business action lands in a tamper-evident audit chain. When configured, Gemini helps extract fields from letters; deterministic checks and authorized human reviewers determine the workflow outcome. Live model extraction still requires a recorded provider run.
+
+## Start here
+
+| Reader                 | Best starting point                                                                                                  |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Hackathon reviewer     | [Requirement evidence and acceptance journey](docs/EVALUATION.md)                                                    |
+| Candidate or recruiter | [Fictional demo accounts and expected outcomes](docs/DEMO.md)                                                        |
+| Engineer               | [Architecture](#architecture), [API reference](#api-reference), and [local setup](#run-locally)                      |
+| Operator               | [Configuration](docs/CONFIGURATION.md), [deployment](docs/DEPLOY.md), and [release notes](docs/RELEASE-HARDENING.md) |
+| Security reviewer      | [Trust boundaries and control evidence](docs/SECURITY.md)                                                            |
+
+## Who this helps
+
+| Person                | Problem                                                    | Working journey                                                                        |
+| --------------------- | ---------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Candidate             | Authenticity and salary privacy                            | Upload a letter, track review/lifecycle, choose fields to share, revoke access.        |
+| HR and company admin  | Unreliable counter-offers and issuer records               | Approve membership, issue a signed PDF, review assigned uploads, request consent.      |
+| Placement coordinator | Institution-level visibility without raw salary disclosure | Read scoped aggregates with small-cohort suppression.                                  |
+| Platform admin        | Fraud decisions need reasons and appeal rights             | Review evidence, record decisions, handle independent appeals, verify audit integrity. |
+
+## Capability status
+
+Core workflows have automated evidence; hosted-provider checks have separate prerequisites.
+
+| Capability                                                   | Status                                         | Evidence or remaining check                                                  |
+| ------------------------------------------------------------ | ---------------------------------------------- | ---------------------------------------------------------------------------- |
+| PDF issuance, exact-file verification and offer lifecycle    | Implemented; automated checks recorded         | [Reviewer guide](docs/EVALUATION.md)                                         |
+| Field-level compensation consent and revocation              | Implemented; automated checks recorded         | [Security controls](docs/SECURITY.md)                                        |
+| Candidate discoverability                                    | Explicit opt-in; default private               | [Consent boundaries](docs/SECURITY.md)                                       |
+| Fraud, restrictions, appeals and audit                       | Implemented; automated checks recorded         | [Acceptance journey](docs/EVALUATION.md)                                     |
+| Firebase activation and recovery                             | Implemented; legacy recovery remains open      | [Release limitations](docs/RELEASE-HARDENING.md)                             |
+| Gemini extraction                                            | Adapter implemented; Production key configured | Live extraction not yet demonstrated; [configuration](docs/CONFIGURATION.md) |
+| Scanned-PDF OCR                                              | Bounded rasterization implemented              | Real scanned-file recognition on hosting pending                             |
+| Evidence quotes, richer compensation checks, near-duplicates | Planned enhancements                           | [Roadmap](docs/ROADMAP.md)                                                   |
+
+## Contents
+
+- [Live demo](#live-demo)
+- [What makes this different](#what-makes-this-different)
+- [Problem statement coverage](#problem-statement-coverage)
+- [Architecture](#architecture)
+- [Security](#security)
+- [Efficiency notes](#efficiency-notes)
+- [Accessibility](#accessibility)
+- [AI usage disclosure](#ai-usage-disclosure)
+- [Testing](#testing)
+- [Demo script](#demo-script)
+- [API reference](#api-reference)
+- [Environment variables](#environment-variables)
+- [Run locally](#run-locally)
+- [Known limitations and shortcuts](#known-limitations-and-shortcuts)
 
 ## Live demo
 
 Live URL: [https://offertrust-dinubihar.vercel.app](https://offertrust-dinubihar.vercel.app)
 
-Ed25519 public key for offline signature checks: `GET /api/public-key` on the live URL. Demo accounts and steps are in [Demo script](#demo-script) and `docs/DEMO.md`.
+Ed25519 public key for offline signature checks: `GET /api/public-key` on the live URL. Demo accounts and steps are in [Demo script](#demo-script) and [the demo guide](docs/DEMO.md). Public verification works without login; role journeys require correctly provisioned, verified identities. Use a disposable local demo database for fictional fixtures.
 
 ## What makes this different
 
@@ -22,7 +90,7 @@ Ed25519 public key for offline signature checks: `GET /api/public-key` on the li
 
 ## Problem statement coverage
 
-Every checklist item maps to requirement numbers (see `.kiro/specs/offertrust-portal/requirements.md`), implementing files and tests. A unit test fails if any path in this table, or in the security table below, does not exist.
+Every checklist item maps to requirement numbers (see `.kiro/specs/offertrust-portal/requirements.md`), implementing files and tests. Documentation checks enforce the table IDs and file paths; linked behavioral tests provide the actual workflow evidence. The [reviewer guide](docs/EVALUATION.md) adds observable acceptance steps and current limitations.
 
 <!-- COVERAGE:START -->
 
@@ -213,7 +281,7 @@ npm run test:e2e       # Playwright (needs a built app; see playwright.config.ts
 npm run typecheck && npm run lint && npm run format:check
 ```
 
-CI runs formatting, lint, type-check, tests with coverage, a production build, real PostgreSQL concurrency checks, the browser/axe job and a dependency audit on every push and pull request: [`.github/workflows/ci.yml`](.github/workflows/ci.yml). Results, test counts and coverage are shown in the CI run, not repeated here.
+CI runs formatting, lint, type-check, tests with coverage, a production build, real PostgreSQL concurrency checks, the browser/axe job and a dependency audit on every push and pull request: [`.github/workflows/ci.yml`](.github/workflows/ci.yml). Dated test counts, scoped coverage, run links and production observations are recorded in [Validation evidence](docs/VALIDATION.md).
 
 ## Demo script
 
@@ -345,7 +413,7 @@ Names only. Placeholders and notes are in `.env.example`; validation is in `src/
 | `BOOTSTRAP_ADMIN_EMAILS`   | Comma-separated emails for `npm run bootstrap:admin`                                        |
 | `BOOTSTRAP_ADMIN_PASSWORD` | Password for the bootstrapped admins                                                        |
 
-Generate keys with `npx tsx scripts/gen-keys.ts`.
+Firebase client and Admin SDK variables, preview isolation and provider validation are documented in [Configuration](docs/CONFIGURATION.md). Generate keys with `npx tsx scripts/gen-keys.ts`.
 
 ## Run locally
 
@@ -383,7 +451,7 @@ Hosting, database, migrations and the post-deploy smoke check are described in [
 - **`/api/transparency` is not cached.** Every `/api` response is sent `no-store`.
 - **Notifications are pull-based.** Pages read them on load; there is no push channel and no email.
 - **Single UI direction.** The "three directions, three variations" design exploration was skipped to meet the deadline; see `docs/design-system.md`.
-- **Offers issued before registration need claiming.** Registration does not automatically attach earlier issued offers; the addressee can claim one by uploading its matching PDF.
+- **Verified ownership before claiming.** Registration alone does not claim earlier issued offers. After email ownership is verified, login attaches unclaimed records matching the verified account email; legacy Firebase UID mismatches still need safe recovery.
 - **Property testing scope.** Generated property checks cover encryption, Ed25519 signatures, Indian rupee formatting/parsing, risk determinism and AI signal preservation, canonical audit serialization, lifecycle transitions, consent projection and immediate revocation, k-anonymity and latest-per-contributor selection, rate limiting, and audit concurrency; the PDF round-trip property runs a bounded generated sample.
 
 Release notes and remaining integration limitations: [Trust and activation release](docs/RELEASE-HARDENING.md).
