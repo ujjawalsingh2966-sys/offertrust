@@ -29,6 +29,13 @@
       "when": 1796064950620,
       "tag": "0003_email_verified",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796076723733,
+      "tag": "0004_explicit_discovery",
+      "breakpoints": true
     }
   ]
 }

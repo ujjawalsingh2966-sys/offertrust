@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { Alert, Button, Field, LiveRegion } from "@/components/ui";
 import { ROLE_HOME, type Role } from "@/lib/nav";
+import { sendVerificationWithCustomToken } from "@/lib/firebase-client";
 import { postJson } from "@/lib/post-json";
 
 export function LoginForm() {
@@ -31,6 +32,31 @@ export function LoginForm() {
     queueMicrotask(() => alertRef.current?.focus());
   }
 
+  async function resend(form: HTMLFormElement) {
+    setBusy(true);
+    setError("");
+    try {
+      const data = new FormData(form);
+      const response = await postJson<{ firebaseCustomToken: string }>(
+        "/api/auth/resend-verification",
+        { email: data.get("email"), password: data.get("password") },
+      );
+      if (!response.ok) {
+        setError(response.message);
+        return;
+      }
+      const sent = await sendVerificationWithCustomToken(response.data.firebaseCustomToken);
+      setError(
+        sent
+          ? "Verification email sent. Check your inbox before logging in."
+          : "Verification unavailable. Retry later; your account is preserved.",
+      );
+    } catch {
+      setError("Could not send verification email. Retry later; your account is preserved.");
+    } finally {
+      setBusy(false);
+    }
+  }
   return (
     <form onSubmit={onSubmit} noValidate>
       <div ref={alertRef} tabIndex={-1}>
@@ -56,6 +82,16 @@ export function LoginForm() {
       <Button type="submit" disabled={busy}>
         {busy ? "Signing in…" : "Log in"}
       </Button>
+      <Button
+        type="button"
+        disabled={busy}
+        onClick={(e) => {
+          if (e.currentTarget.form) void resend(e.currentTarget.form);
+        }}
+      >
+        Resend verification email
+      </Button>
+      <p className="mt-3 text-sm">Enter your account email and password to resend verification.</p>
     </form>
   );
 }

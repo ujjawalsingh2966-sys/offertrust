@@ -54,3 +54,19 @@ describe("security headers (Req 46)", () => {
     expect(get("/").headers.get("cache-control")).toBeNull();
   });
 });
+
+it("permits Firebase Auth connections without allowing arbitrary origins", () => {
+  vi.stubEnv("NODE_ENV", "production");
+  const csp = get().headers.get("content-security-policy")!;
+  expect(csp).toContain(
+    "connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com",
+  );
+  expect(csp).not.toContain("connect-src *");
+});
+it("redirects alternate production navigation to the configured origin", () => {
+  vi.stubEnv("NODE_ENV", "production");
+  vi.stubEnv("APP_URL", "https://offertrust-dinubihar.vercel.app");
+  const r = proxy(new NextRequest("https://offertrust-beta.vercel.app/login?next=home"));
+  expect(r.status).toBe(307);
+  expect(r.headers.get("location")).toBe("https://offertrust-dinubihar.vercel.app/login?next=home");
+});

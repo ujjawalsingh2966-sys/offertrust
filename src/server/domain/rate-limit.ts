@@ -39,6 +39,7 @@ export type RateLimitPolicy = { limit: number; windowSeconds: number };
 
 /** Policies from Requirements 15.9, 19.9, 25.5, 30.8, 44.2-44.3. Keys are prefixed by the caller (e.g. `login:ip:<ip>`). */
 export const RATE_LIMITS = {
+  verificationResend: { limit: 3, windowSeconds: 15 * 60 },
   loginIp: { limit: 10, windowSeconds: 15 * 60 },
   loginEmailFailures: { limit: 5, windowSeconds: 15 * 60 },
   registerIp: { limit: 5, windowSeconds: 60 * 60 },

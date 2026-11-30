@@ -123,7 +123,19 @@ describe("registration", () => {
       .select({ candidateId: schema.offers.candidateId })
       .from(schema.offers)
       .where(eq(schema.offers.id, issued.id));
-    expect(updated.candidateId).toBe(userId);
+    expect(updated.candidateId).toBeNull();
+    // Simulate a successfully validated ownership proof; only then may login claim it.
+    await t.db.update(schema.users).set({ emailVerified: true }).where(eq(schema.users.id, userId));
+    const signedIn = await call(login, "POST", "/api/auth/login", {
+      email: "prereg@example.com",
+      password: PW,
+    });
+    expect(signedIn.status).toBe(200);
+    const [claimed] = await t.db
+      .select()
+      .from(schema.offers)
+      .where(eq(schema.offers.id, issued.id));
+    expect(claimed.candidateId).toBe(userId);
   });
 });
 

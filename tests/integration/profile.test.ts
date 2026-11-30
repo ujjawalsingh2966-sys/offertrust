@@ -94,6 +94,8 @@ it("hides a related candidate from HR checks after discoverability is disabled",
     candidateEmail: actor.email,
     orgId: org.id,
   });
+  expect((await checkOtherOffers(t.db, hr, actor.email)).candidateKnown).toBe(false);
+  expect((await patch({ privacyDiscoverable: true })).status).toBe(200);
   expect((await checkOtherOffers(t.db, hr, actor.email)).candidateKnown).toBe(true);
   expect((await patch({ privacyDiscoverable: false })).status).toBe(200);
   expect(await checkOtherOffers(t.db, hr, actor.email)).toEqual({

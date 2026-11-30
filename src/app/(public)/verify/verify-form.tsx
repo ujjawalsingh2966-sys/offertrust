@@ -3,7 +3,14 @@
 import { useState } from "react";
 
 type Result = {
-  status: "VERIFIED" | "EXPIRED" | "REJECTED" | "CODE_HASH_MISMATCH" | "NOT_REGISTERED";
+  status:
+    | "VERIFIED"
+    | "EXPIRED"
+    | "REJECTED"
+    | "CODE_HASH_MISMATCH"
+    | "NOT_REGISTERED"
+    | "INTEGRITY_FAILED"
+    | "RESTRICTED";
   issuer?: { name: string; blacklisted: boolean; underAppeal?: boolean };
   role?: string;
   issuedOn?: string;
@@ -12,6 +19,8 @@ type Result = {
 
 // Status is conveyed by icon and text, never by colour alone.
 const LABEL: Record<Result["status"], { icon: string; text: string }> = {
+  INTEGRITY_FAILED: { icon: "⚠", text: "Integrity check failed. Do not rely on this record." },
+  RESTRICTED: { icon: "⚠", text: "Issuer restricted. This offer cannot be trusted as verified." },
   VERIFIED: { icon: "✔", text: "Verified: this letter matches the issuer's record." },
   EXPIRED: { icon: "⏲", text: "Expired: the letter is genuine but its offer period has ended." },
   REJECTED: { icon: "✖", text: "Rejected: this letter was reviewed and rejected." },

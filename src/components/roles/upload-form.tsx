@@ -13,6 +13,7 @@ type Outcome = {
   riskSignals: RiskSignalRecord[];
   routedToOrganization: boolean;
   created: boolean;
+  extractionMethod?: "AI" | "RULES" | null;
 };
 
 export function UploadForm() {
@@ -53,6 +54,15 @@ export function UploadForm() {
           ) : r.status === "PENDING_VERIFICATION" ? (
             <p>A platform reviewer will look at this letter. You will be notified.</p>
           ) : null}
+          <p className="text-sm">
+            Extraction:{" "}
+            {r.extractionMethod === "AI"
+              ? "AI-assisted (advisory)"
+              : r.extractionMethod === "RULES"
+                ? "Deterministic rules"
+                : "Issuer record / deterministic identity check"}
+            . Human and issuer checks determine authenticity.
+          </p>
           <h3 className="font-semibold">Why</h3>
           <RiskSignals signals={r.riskSignals} />
           <Link href={`/candidate/offers/${r.id}`}>Open offer details</Link>

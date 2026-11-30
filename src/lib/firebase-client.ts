@@ -28,15 +28,24 @@ export async function sendVerificationWithCustomToken(customToken: string): Prom
   const { sendEmailVerification, signInWithCustomToken, signOut } = await import("firebase/auth");
   const cred = await signInWithCustomToken(auth, customToken);
   try {
-    await sendEmailVerification(cred.user, {
-      url: `${window.location.origin}/verify-email`,
-    });
-  } catch {
-    // Fallback without continueUrl when the deployment domain is not yet in Firebase Authorized domains.
-    await sendEmailVerification(cred.user);
+    try {
+      await sendEmailVerification(cred.user, {
+        url: `${window.location.origin}/verify-email`,
+      });
+    } catch (error) {
+      if (
+        !["auth/unauthorized-continue-uri", "auth/invalid-continue-uri"].includes(
+          (error as { code?: string }).code ?? "",
+        )
+      )
+        throw error;
+      // Fallback without continueUrl when the deployment domain is not yet in Firebase Authorized domains.
+      await sendEmailVerification(cred.user);
+    }
+    return true;
+  } finally {
+    await signOut(auth).catch(() => {});
   }
-  await signOut(auth).catch(() => {});
-  return true;
 }
 
 /** Applies a Firebase email verification oobCode and returns true on success. */

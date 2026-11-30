@@ -31,6 +31,7 @@
   "dependencies": {
     "@electric-sql/pglite": "0.6.1",
     "@google/genai": "3.6.1",
+    "@napi-rs/canvas": "^1.2.1",
     "@node-rs/argon2": "2.2.2",
     "drizzle-orm": "0.45.4",
     "firebase": "^13.4.0",
@@ -61,5 +62,8 @@
     "tailwindcss": "4.3.5",
     "typescript": "6.0.3",
     "vitest": "5.1.2"
+  },
+  "overrides": {
+    "@grpc/grpc-js": "^1.14.7"
   }
 }
