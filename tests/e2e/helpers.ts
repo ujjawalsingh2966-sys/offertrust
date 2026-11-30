@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { expect, type Browser, type Page } from "@playwright/test";
 
 export const PASSWORD = "Demo@12345!";
@@ -10,6 +11,9 @@ export const HOME: Record<string, RegExp> = {
 };
 
 export async function login(page: Page, email: string) {
+  // Different demo users model different clients; keep production login limits enabled.
+  const client = createHash("sha256").update(email).digest().subarray(0, 4).join(".");
+  await page.context().setExtraHTTPHeaders({ "x-forwarded-for": client });
   await page.goto("/login");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(PASSWORD);

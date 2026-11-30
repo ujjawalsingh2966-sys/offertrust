@@ -20,6 +20,7 @@ export default defineConfig({
     url: `http://localhost:${PORT}/api/health`,
     reuseExistingServer: false,
     timeout: 420_000,
+    stdout: "pipe",
     env: {
       // Placeholders from .env.example; throwaway values, never reuse outside tests.
       NODE_ENV: "production",

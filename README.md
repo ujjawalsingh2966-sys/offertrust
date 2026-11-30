@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/ujjawalsingh2966-sys/offertrust/actions/workflows/ci.yml/badge.svg)](https://github.com/ujjawalsingh2966-sys/offertrust/actions/workflows/ci.yml)
 
-OfferTrust is a web portal that lets students, companies and placement offices tell genuine job offers from fake ones. Companies issue digitally signed offer letters. Candidates upload letters they received, and the portal checks them against the issuer's record and against fraud signals. Anyone can verify a letter by its SHA-256 hash or offer code without uploading the file. HR staff can see a candidate's other offer only after the candidate grants consent, and every grant is logged. Fraud reports go through investigation, a public blacklist and an appeal process, and every business action lands in a tamper-evident audit chain. Gemini helps extract fields from letters, but it only advises: the rules engine and human reviewers decide.
+OfferTrust is a web portal that lets students, companies and placement offices tell genuine job offers from fake ones. Companies issue digitally signed offer letters. Candidates upload letters they received, and the portal checks them against the issuer's record and against fraud signals. Anyone can verify a letter by its SHA-256 hash, with an optional offer code, without uploading the file. HR staff can see a candidate's other offer only after the candidate grants consent, and every grant is logged. Fraud reports go through investigation, a public blacklist and an appeal process, and every business action lands in a tamper-evident audit chain. Gemini helps extract fields from letters, but it only advises: the rules engine and human reviewers decide.
 
 ## Live demo
 
@@ -188,13 +188,13 @@ Errors returned to clients carry a code and message only; unexpected failures re
 
 **What is sent to Gemini.** When `GEMINI_API_KEY` is set, the PDF of a candidate-uploaded letter is sent to Gemini to extract fields (company, role, compensation, dates, emails) and note suspicious statements. That PDF contains whatever the letter contains, including the candidate's name and compensation. Nothing is sent when the key is absent. The public verify page never sends a document anywhere, only a hash. Tests inject a stub and never call the network.
 
-**AI is advisory.** Gemini output is parsed against a strict schema and can only fill extracted fields. It cannot set a verification status. The deterministic rule extractor runs on every upload, and the risk analyzer (`src/server/domain/risk-signals.ts`) is pure code with no AI input. Verdicts such as an issuer-record mismatch or a blacklisted issuer are decided before Gemini is called. Candidate-uploaded letters that pass the automatic checks wait in an HR or admin review queue, and only a reviewer can mark one verified.
+**AI is advisory.** Gemini output is parsed against a strict schema and can only fill extracted fields. It cannot set a verification status. The deterministic rule extractor runs on every upload. The risk analyzer (`src/server/domain/risk-signals.ts`) evaluates the original letter text and extracted fields; it does not ask AI for a verdict. Issuer-record mismatches are decided before Gemini is called. Blacklist signals are evaluated against database records after extraction. Candidate-uploaded letters that pass the automatic checks wait in an HR or admin review queue, and only a reviewer can mark one verified.
 
 **Fallback.** A missing key, error, timeout or schema-invalid response makes `extractWithGemini` return `null`, and the upload continues with the rules result. The method used (`AI` or `RULES`) is stored with the upload.
 
 **Prompt injection.** The system instruction and prompt label the document as untrusted data, tell the model not to follow instructions inside it, and forbid it from outputting a status or decision. The output schema has no status field.
 
-**How this project was built.** It was built with AI agents in Kiro. The `ponytail` steering file (`.kiro/steering/ponytail.md`, a "smallest complete change" rule) and the `uxui-workflow` skill guided the agents. Agents wrote the code, tests and docs from a requirements, design and tasks spec in `.kiro/specs/offertrust-portal/`. A human set the requirements and reviews the result.
+**How this project was built.** Kiro agents built the initial implementation, and Codex reviewed and hardened the handoff. The `ponytail` steering file (`.kiro/steering/ponytail.md`, a "smallest complete change" rule) and the `uxui-workflow` skill guided the agents. Agents wrote the code, tests and docs from a requirements, design and tasks spec in `.kiro/specs/offertrust-portal/`. A human set the requirements and reviews the result.
 
 ## Testing
 
@@ -352,7 +352,7 @@ npm run seed
 npm run dev                 # http://localhost:3000
 ```
 
-Requires Node 22.12 or newer (CI uses Node 24). `npm run seed` uses the demo password `Demo@12345!` unless `SEED_PASSWORD` is set.
+Use Node 24 (the same major version as CI). `npm run seed` uses the demo password `Demo@12345!` unless `SEED_PASSWORD` is set.
 
 ## Deployment
 
@@ -360,7 +360,7 @@ Hosting, database, migrations and the post-deploy smoke check are described in [
 
 ## Known limitations and shortcuts
 
-- **No email verification.** There is no outbound email provider, so ownership of a registered email is not verified. An offer issued to an email address is linked to whichever candidate registers with it.
+- **No email verification.** There is no outbound email provider, so ownership of a registered email is not verified. Issued offers link to an existing candidate account by email; an unclaimed offer can also be linked when the addressee uploads the matching PDF.
 - **No OCR.** Text is extracted only from PDFs with a text layer. Scanned image-only letters yield a `MISSING_FIELDS` signal and go to manual review.
 - **DNS TXT ownership check is not built.** A DNS token is generated at organization registration, but nothing resolves DNS. The platform admin decides organization verification.
 - **Public verification knows only portal letters.** A letter that was neither issued through the portal nor uploaded and reviewed returns "not found".
@@ -371,3 +371,9 @@ Hosting, database, migrations and the post-deploy smoke check are described in [
 - **Tests use PGlite, a single-connection in-process database.** Multi-connection behavior of the audit advisory lock is not exercised against a real PostgreSQL server in the test suite.
 - **Notifications are pull-based.** Pages read them on load; there is no push channel and no email.
 - **Single UI direction.** The "three directions, three variations" design exploration was skipped to meet the deadline; see `docs/design-system.md`.
+- **Candidate settings are incomplete.** Profile editing and a discoverability toggle have no page or API. HR checks honor the stored discoverability value, which defaults to on.
+- **Offers issued before registration need claiming.** Registration does not automatically attach earlier issued offers; the addressee can claim one by uploading its matching PDF.
+- **Code-only verification is unavailable.** Public verification requires a SHA-256 hash; an offer code is optional.
+- **Expiry is triggered by authenticated offer reads.** Public verification and aggregate dashboards can show a stale status until an authenticated offer read processes expiry.
+- **Property testing is partial.** Several specified generated properties are not implemented, and the PDF round-trip property currently runs 20 generated cases.
+- **Audit UI is limited.** The admin audit page verifies the chain but does not list all events. Company admins view their review-queue instructions; review decisions are HR-only.

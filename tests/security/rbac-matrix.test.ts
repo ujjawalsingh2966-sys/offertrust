@@ -2,6 +2,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 vi.hoisted(() => {
   process.env.APP_URL = "http://localhost:3000";
+  process.env.SIGNING_PRIVATE_KEY =
+    "MC4CAQAwBQYDK2VwBCIEICfkYEYp2vDCOPBZObyZmxo62rB7vgGuokrA2YK5H555";
 });
 import { resetTestDeps, setTestDeps } from "../../src/server/http/deps";
 import { schema } from "../../src/server/db/client";
@@ -113,8 +115,10 @@ describe("RBAC matrix: every route x {anonymous, 5 roles}", () => {
             .catch(() => null)
         )?.error?.message;
         const denied = res.status === 401 || (res.status === 403 && gate === "Not permitted");
-        if (allowed) expect(denied, `${label} wrongly denied`).toBe(false);
-        else {
+        if (allowed) {
+          expect(denied, `${label} wrongly denied`).toBe(false);
+          expect(res.status, `${label} must not fail internally`).toBeLessThan(500);
+        } else {
           expect(res.status, `${label} must be denied`).toBe(role === null ? 401 : 403);
           expect(denied, `${label} must be denied by the role gate`).toBe(true);
         }

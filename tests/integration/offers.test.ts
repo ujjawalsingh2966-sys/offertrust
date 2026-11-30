@@ -19,6 +19,7 @@ import { GET as listRoute, POST as issueRoute } from "../../src/app/api/offers/r
 import { GET as publicKeyRoute } from "../../src/app/api/public-key/route";
 import { getPublicKeyPem, verify } from "../../src/server/security/signing";
 import { expireStaleOffers, issueOffer, istDate } from "../../src/server/services/offers";
+import { publicVerify } from "../../src/server/services/verify";
 import type { SessionUser } from "../../src/server/services/session";
 import { createTestDb, makeOrg, makeUser } from "../helpers/test-db";
 
@@ -100,6 +101,21 @@ async function issue(hr: SessionUser, email: string, extra: object = {}) {
 }
 
 describe("issuance", () => {
+  it.each([
+    ["before IST midnight", "2035-06-10T18:29:59.999Z", "2035-06-10"],
+    ["at IST midnight", "2035-06-10T18:30:00.000Z", "2035-06-11"],
+  ])("publicly verifies the issued signature %s", async (_label, instant, expectedDate) => {
+    const { hr } = await setup();
+    const now = new Date(instant);
+    const issued = await issueOffer(db, hr, terms("signature@example.test"), now);
+    const [saved] = await db.select().from(offers).where(eq(offers.id, issued.id));
+    expect(saved.createdAt.getTime()).toBe(now.getTime());
+    expect(istDate(saved.createdAt)).toBe(expectedDate);
+    expect(
+      await publicVerify(db, { sha256: saved.letterHash!, code: issued.publicCode }, KEY),
+    ).toMatchObject({ status: "VERIFIED", signatureValid: true, issuedOn: expectedDate });
+  });
+
   it("issues an encrypted, signed offer with history and notification", async () => {
     const { org, hr } = await setup();
     const cand = await actor(await makeUser(db, { email: "Asha@Example.test" }));

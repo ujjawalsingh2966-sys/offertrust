@@ -1,33 +1,29 @@
 # Deploying OfferTrust (GitHub, Neon, Vercel)
 
-Run everything in PowerShell from the repo root. Nothing here writes secrets into the repo, and nothing changes your global git login.
+Use PowerShell from the repository root. Keep production credentials in the hosting provider's secret settings. Never paste credentials into chat or commit them.
 
-## 1. Push to GitHub (`ujjawalsingh2966-sys/offertrust`)
+## 1. Publish from another authenticated machine
 
-The remote `origin` already points at `https://github.com/ujjawalsingh2966-sys/offertrust.git`. Create that (empty) repo in the browser first if it does not exist, or let `gh` create it (see below).
+Work only on `main`. Do not run `git push` or `gh auth login` on this laptop, and do not change global Git configuration.
 
-Authenticate as that account with `gh`, and scope the credential helper to this repo only so your global git login stays untouched:
-
-```powershell
-gh auth login --hostname github.com --git-protocol https --web
-# In the browser, sign in as ujjawalsingh2966-sys. (Alternative: $env:GH_TOKEN='<PAT with repo scope>' and skip login.)
-gh auth status
-git config --local credential.https://github.com.helper "!gh auth git-credential"
-git push -u origin main
-```
-
-If the repo does not exist yet, instead run: `gh repo create ujjawalsingh2966-sys/offertrust --public --source=. --remote=origin --push` (it errors if `origin` exists; run `git remote remove origin` first).
-
-Avoid `https://<user>:<token>@github.com/...` URLs: the token ends up in `.git/config` and shell history.
-
-When done:
+After local validation and commits, prepare a transferable bundle on this laptop:
 
 ```powershell
-gh auth logout --hostname github.com
-git config --local --unset credential.https://github.com.helper
+git bundle create offertrust-main.bundle main
 ```
 
-Then check the GitHub Actions run (Actions tab) is green.
+The bundle is ignored by Git. Transfer it to another machine already authenticated as the owner of `ujjawalsingh2966-sys/offertrust`. The user performs the final push there. For an existing clean checkout of the target repository, on `main`:
+
+```powershell
+git remote get-url origin
+# Confirm: https://github.com/ujjawalsingh2966-sys/offertrust.git
+git bundle verify C:\path\to\offertrust-main.bundle
+git fetch C:\path\to\offertrust-main.bundle main
+git merge --ff-only FETCH_HEAD
+git push origin main
+```
+
+For an empty repository, clone the bundle into a new directory, set `origin` to the target repository, and push `main` from that authenticated machine. Never force-push; if histories differ, reconcile them first. Check the GitHub Actions run after publishing.
 
 ## 2. Neon database
 

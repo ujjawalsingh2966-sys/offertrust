@@ -15,3 +15,6 @@ tsconfig.tsbuildinfo
 *.out
 api-table.tmp.md
 .data/
+HANDOFF-CODEX.md
+*.bundle
+next-env.d.ts

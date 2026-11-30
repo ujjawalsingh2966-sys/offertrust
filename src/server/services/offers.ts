@@ -150,6 +150,7 @@ export async function issueOffer(
           lifecycleStatus: "OFFERED",
           verificationStatus: "VERIFIED",
           source: "ISSUED",
+          createdAt: now,
           issuerUserId: actor.id,
           termsFingerprint: fingerprint,
           documentId: doc.id,
