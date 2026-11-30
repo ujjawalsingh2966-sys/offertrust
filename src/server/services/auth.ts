@@ -8,8 +8,9 @@ import { orgMemberships, organizations } from "../db/schema/organizations";
 import { FREE_EMAIL_DOMAINS } from "../domain/risk-patterns";
 import { AppError } from "../http/errors";
 import {
+  createVerificationCustomToken,
   isFirebaseConfigured,
-  sendVerificationEmail,
+  isFirebaseEmailVerified,
   verifyFirebaseEmailToken,
 } from "../integrations/firebase-admin";
 import {
@@ -73,7 +74,10 @@ function isUniqueViolation(e: unknown): boolean {
 }
 
 /** Creates the account for the chosen form; every write and audit event share one transaction. */
-export async function register(db: Db, input: RegisterInput): Promise<{ userId: string }> {
+export async function register(
+  db: Db,
+  input: RegisterInput,
+): Promise<{ userId: string; firebaseCustomToken?: string }> {
   const policyError = validatePasswordPolicy(input.password);
   if (policyError) throw fieldError("password", policyError);
   const passwordHash = await hashPassword(input.password);
@@ -181,11 +185,11 @@ export async function register(db: Db, input: RegisterInput): Promise<{ userId: 
       return { userId };
     });
     if (isFirebaseConfigured()) {
-      const baseUrl = process.env.APP_URL ?? "http://localhost:3000";
-      await sendVerificationEmail(
-        input.email,
-        `${baseUrl}/verify-email?email=${encodeURIComponent(input.email)}`,
-      ).catch((err) => console.warn("[firebase] verification send failed:", err));
+      const firebaseCustomToken = await createVerificationCustomToken(input.email).catch((err) => {
+        console.warn("[firebase] custom token creation failed:", err);
+        return null;
+      });
+      if (firebaseCustomToken) return { ...result, firebaseCustomToken };
     }
     return result;
   } catch (e) {
@@ -227,7 +231,11 @@ export async function login(
     throw new AppError("UNAUTHENTICATED", GENERIC_LOGIN_ERROR);
   }
   if (isFirebaseConfigured() && !row.emailVerified) {
-    throw new AppError("FORBIDDEN", "Please verify your email before signing in");
+    const verifiedInFirebase = await isFirebaseEmailVerified(row.email).catch(() => false);
+    if (!verifiedInFirebase) {
+      throw new AppError("FORBIDDEN", "Please verify your email before signing in");
+    }
+    await db.update(users).set({ emailVerified: true }).where(eq(users.id, row.id));
   }
   const session = await createSession(db, row.id, now);
   await appendAudit(db, {

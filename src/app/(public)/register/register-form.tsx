@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { Alert, Button, Field, LiveRegion } from "@/components/ui";
+import { sendVerificationWithCustomToken } from "@/lib/firebase-client";
 import { postJson } from "@/lib/post-json";
 
 type Option = { id: string; name: string };
@@ -42,6 +43,7 @@ export function RegisterForm({ institutions, orgs }: { institutions: Option[]; o
   const [error, setError] = useState("");
   const [fields, setFields] = useState<Record<string, string>>({});
   const [done, setDone] = useState(false);
+  const [verifySent, setVerifySent] = useState(false);
   const alertRef = useRef<HTMLDivElement>(null);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -49,7 +51,16 @@ export function RegisterForm({ institutions, orgs }: { institutions: Option[]; o
     setBusy(true);
     setError("");
     setFields({});
-    const res = await postJson("/api/auth/register", body(role, new FormData(e.currentTarget)));
+    const res = await postJson<{ userId: string; firebaseCustomToken?: string }>(
+      "/api/auth/register",
+      body(role, new FormData(e.currentTarget)),
+    );
+    if (res.ok && res.data.firebaseCustomToken) {
+      const sent = await sendVerificationWithCustomToken(res.data.firebaseCustomToken).catch(
+        () => false,
+      );
+      setVerifySent(sent);
+    }
     setBusy(false);
     if (res.ok) return setDone(true);
     setFields(res.fields);
@@ -61,6 +72,9 @@ export function RegisterForm({ institutions, orgs }: { institutions: Option[]; o
     return (
       <LiveRegion>
         <Alert tone="success" title="Account created.">
+          {verifySent
+            ? "We sent a verification email to your inbox — verify it before logging in. "
+            : ""}
           {role === "CANDIDATE"
             ? ""
             : "Your access starts once an administrator approves your organization or membership. "}

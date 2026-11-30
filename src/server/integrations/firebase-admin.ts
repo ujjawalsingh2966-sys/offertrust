@@ -27,26 +27,32 @@ async function getFirebaseApp(): Promise<App | null> {
   return cachedApp;
 }
 
-/**
- * Ensures a Firebase Auth user exists for `email` and generates a verification link.
- * shortcut: logs/returns the Firebase action link; wire an SMTP/SES mailer if custom HTML delivery is needed.
- */
-export async function sendVerificationEmail(
-  email: string,
-  verifyUrl: string,
-): Promise<string | null> {
+/** Ensures a Firebase user exists for `email` and returns a short-lived custom token so the client can trigger sendEmailVerification(). */
+export async function createVerificationCustomToken(email: string): Promise<string | null> {
   const app = await getFirebaseApp();
   if (!app) return null;
   const { getAuth } = await import("firebase-admin/auth");
   const auth = getAuth(app);
+  let uid: string;
   try {
-    await auth.getUserByEmail(email);
+    uid = (await auth.getUserByEmail(email)).uid;
   } catch {
-    await auth.createUser({ email });
+    uid = (await auth.createUser({ email })).uid;
   }
-  const link = await auth.generateEmailVerificationLink(email, { url: verifyUrl });
-  console.info("[firebase] email verification link generated for", email);
-  return link;
+  return auth.createCustomToken(uid);
+}
+
+/** Checks Firebase Auth directly whether `email` has been verified (used during login sync). */
+export async function isFirebaseEmailVerified(email: string): Promise<boolean> {
+  const app = await getFirebaseApp();
+  if (!app) return false;
+  const { getAuth } = await import("firebase-admin/auth");
+  try {
+    const u = await getAuth(app).getUserByEmail(email);
+    return u.emailVerified === true;
+  } catch {
+    return false;
+  }
 }
 
 /** Verifies a Firebase ID token and returns the verified lowercase email, or null if invalid. */
