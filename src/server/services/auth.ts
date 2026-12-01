@@ -187,6 +187,8 @@ export async function register(
       ).catch((err) => {
         console.warn("[firebase] verification setup failed", {
           name: err instanceof Error ? err.name : "Error",
+          message: err instanceof Error ? err.message : String(err),
+          code: (err as { code?: string })?.code ?? null,
         });
         return null;
       });
