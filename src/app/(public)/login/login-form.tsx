@@ -2,37 +2,10 @@
 
 import { useRef, useState } from "react";
 import { Alert, Button, Card, Field, LiveRegion } from "@/components/ui";
+import { DEMO_ACCOUNTS, DEMO_PASSWORD } from "@/lib/demo-accounts";
 import { ROLE_HOME, type Role } from "@/lib/nav";
 import { recoveryProofFromGoogle, sendVerificationWithCustomToken } from "@/lib/firebase-client";
 import { postJson } from "@/lib/post-json";
-
-const DEMO_ACCOUNTS = [
-  {
-    role: "Candidate",
-    email: "asha@students.example",
-    summary: "View & upload offer letters, accept offers, and manage HR consent.",
-  },
-  {
-    role: "HR",
-    email: "hr@acme.example",
-    summary: "Issue cryptographically signed offers, review uploads, and request consent.",
-  },
-  {
-    role: "Company Admin",
-    email: "companyadmin@acme.example",
-    summary: "Approve or revoke organization HR memberships and inspect org offers.",
-  },
-  {
-    role: "Placement Coordinator",
-    email: "coordinator@demo-institute.example",
-    summary: "Inspect k-anonymous placement outcomes scoped to Demo Institute.",
-  },
-  {
-    role: "Platform Admin",
-    email: "admin@offertrust.demo",
-    summary: "Verify org applications, decide fraud reports/appeals, and check audit chain.",
-  },
-] as const;
 
 export function LoginForm() {
   const [email, setEmail] = useState("");
@@ -44,7 +17,7 @@ export function LoginForm() {
 
   function fillDemo(demoEmail: string) {
     setEmail(demoEmail);
-    setPassword(process.env.NEXT_PUBLIC_DEMO_PASSWORD || "Demo@12345!");
+    setPassword(DEMO_PASSWORD);
   }
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {

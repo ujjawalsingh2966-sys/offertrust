@@ -45,3 +45,15 @@ test("login page lists all five demo role accounts and fills email", async ({ pa
   await expect(page.getByLabel("Email")).toHaveValue("hr@acme.example");
   await expect(page.getByLabel("Password")).toHaveValue("Demo@12345!");
 });
+
+test("homepage shows evaluator demo launchpad and signs in across roles", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Evaluator demo launchpad" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sign in as Candidate" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sign in as HR" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sign in as Company Admin" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sign in as Coordinator" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sign in as Platform Admin" })).toBeVisible();
+  await page.getByRole("button", { name: "Sign in as Candidate" }).click();
+  await expect(page).toHaveURL(/\/candidate$/);
+});
