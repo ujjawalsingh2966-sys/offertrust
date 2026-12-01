@@ -1,4 +1,5 @@
 import {
+  createHash,
   createPrivateKey,
   createPublicKey,
   sign as edSign,
@@ -52,6 +53,54 @@ export function verify(payload: SigningPayload, signature: string, publicKeyPem:
       canonical(payload),
       createPublicKey(publicKeyPem),
       Buffer.from(signature, "base64"),
+    );
+  } catch {
+    return false;
+  }
+}
+
+/** Full fingerprint of the Ed25519 public key's canonical SPKI bytes. */
+export function signingKeyId(publicKeyPem: string): string {
+  const key = createPublicKey(publicKeyPem);
+  if (key.asymmetricKeyType !== "ed25519") throw new Error("Expected Ed25519 public key");
+  return createHash("sha256")
+    .update(key.export({ type: "spki", format: "der" }))
+    .digest("hex");
+}
+function versionedCanonical(p: SigningPayload, keyId: string): Buffer {
+  return Buffer.from(
+    JSON.stringify([
+      "OfferTrust:signature:v2",
+      keyId,
+      p.offerCode,
+      p.letterHash,
+      p.organizationId,
+      p.issueDate,
+    ]),
+  );
+}
+export function signVersioned(payload: SigningPayload, privateKey: string, keyId: string): string {
+  if (signingKeyId(getPublicKeyPem(privateKey)) !== keyId)
+    throw new Error("Signing key ID mismatch");
+  return edSign(null, versionedCanonical(payload, keyId), parsePrivateKey(privateKey)).toString(
+    "base64",
+  );
+}
+export function verifyVersioned(
+  payload: SigningPayload,
+  signature: string,
+  publicKeyPem: string,
+  keyId: string,
+): boolean {
+  try {
+    return (
+      signingKeyId(publicKeyPem) === keyId &&
+      edVerify(
+        null,
+        versionedCanonical(payload, keyId),
+        createPublicKey(publicKeyPem),
+        Buffer.from(signature, "base64"),
+      )
     );
   } catch {
     return false;

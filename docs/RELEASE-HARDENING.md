@@ -38,5 +38,5 @@ local canvas and Tesseract; its language resources and worker packaging need sta
 verification in the target deployment. Parsing/resource caps are defense in depth,
 not a full untrusted-PDF process sandbox.
 
-Private source-quote reports, deterministic compensation reconciliation and candidate-local near-duplicate screening are implemented. EML intake/reviewer integration, broader matching/parsing, key rotation and independent benchmark publication remain follow-up work. The email parser helper alone is not an implemented email-evidence product.
+Private source-quote reports, deterministic compensation reconciliation and candidate-local near-duplicate screening are implemented. EML intake/reviewer integration, broader matching/parsing, production key-rotation rehearsal and independent holdout benchmark validation remain follow-up work. Versioned key history and a small fictional development corpus are implemented; see SIGNING-KEY-HISTORY.md and benchmarks/README.md. The email parser helper alone is not an implemented email-evidence product.
 Do not claim those features or a guaranteed hackathon score.

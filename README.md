@@ -14,6 +14,8 @@
 [![Storage](https://img.shields.io/badge/storage-AES--256--GCM-blue)](docs/SECURITY.md)
 [![Consent](https://img.shields.io/badge/consent-revocable-blue)](docs/EVALUATION.md)
 [![AI](https://img.shields.io/badge/AI-advisory_only-blue)](docs/CONFIGURATION.md)
+[![Key history](https://img.shields.io/badge/signing_key_history-versioned-blue)](docs/SIGNING-KEY-HISTORY.md)
+[![Fictional corpus](https://img.shields.io/badge/fictional_corpus-recorded-blue)](docs/benchmarks/README.md)
 
 **[Live app](https://offertrust-dinubihar.vercel.app) · [Reviewer guide](docs/EVALUATION.md) · [Validation evidence](docs/VALIDATION.md) · [Demo walkthrough](docs/DEMO.md)**
 
@@ -76,7 +78,7 @@ Core workflows have automated evidence; hosted-provider checks have separate pre
 
 Live URL: [https://offertrust-dinubihar.vercel.app](https://offertrust-dinubihar.vercel.app)
 
-Ed25519 public key for offline signature checks: `GET /api/public-key` on the live URL. Demo accounts and steps are in [Demo script](#demo-script) and [the demo guide](docs/DEMO.md). Public verification works without login; role journeys require correctly provisioned, verified identities. Use a disposable local demo database for fictional fixtures.
+Current Ed25519 public key: `GET /api/public-key` on the live URL; historical public keys/status are at `/api/public-keys`. [Rotation semantics](docs/SIGNING-KEY-HISTORY.md) and [fictional corpus results](docs/benchmarks/README.md) are reproducible from source. Demo accounts and steps are in [Demo script](#demo-script) and [the demo guide](docs/DEMO.md). Public verification works without login; role journeys require correctly provisioned, verified identities. Use a disposable local demo database for fictional fixtures.
 
 ## What makes this different
 
@@ -382,6 +384,7 @@ Generated from `src/app/api/**/route.ts` by `npm run docs:api` (`scripts/gen-api
 | POST   | `/api/org/members/:id/revoke`      | COMPANY_ADMIN                                | Revoke an HR member                                                           |
 | GET    | `/api/orgs/verified`               | PUBLIC                                       | Verified organizations (names only)                                           |
 | GET    | `/api/public-key`                  | PUBLIC                                       | Ed25519 public key for offline signature checks                               |
+| GET    | `/api/public-keys`                 | PUBLIC                                       | Public key history and status; optional key ID lookup                         |
 | POST   | `/api/public/verify`               | PUBLIC                                       | Verify a letter by SHA-256 hash and/or offer code                             |
 | POST   | `/api/reports`                     | ANY_AUTHENTICATED                            | Report a suspicious offer or party                                            |
 | GET    | `/api/reports/mine`                | ANY_AUTHENTICATED                            | Reports filed by the caller                                                   |

@@ -34,7 +34,7 @@ Compensation grants have selected fields/offers, expiry, revocation and access r
 
 ## Integrity and governance limits
 
-Required missing/invalid signatures return INTEGRITY_FAILED; restricted issuers return RESTRICTED. A valid signature identifies signed data, not a guarantee that every real-world employment statement is true. Single-key rotation history is unfinished.
+Required missing/invalid signatures return INTEGRITY_FAILED; restricted issuers return RESTRICTED. A valid signature identifies signed data, not a guarantee that every real-world employment statement is true. New signatures bind a key ID/version, retained public keys verify historical records, and revoked keys fail closed. Legacy mappings must be archived before replacing the old private key; [operator steps](SIGNING-KEY-HISTORY.md) are explicit. Production keys have not been rotated.
 
 Audit triggers and chain/head validation resist mutation through normal database access. A privileged database operator with full system control is outside an absolute immutability guarantee; external signed checkpoints are planned. No public blockchain is implemented.
 

@@ -10,7 +10,8 @@ type Result = {
     | "CODE_HASH_MISMATCH"
     | "NOT_REGISTERED"
     | "INTEGRITY_FAILED"
-    | "RESTRICTED";
+    | "RESTRICTED"
+    | "KEY_REVOKED";
   issuer?: { name: string; blacklisted: boolean; underAppeal?: boolean };
   role?: string;
   issuedOn?: string;
@@ -19,6 +20,7 @@ type Result = {
 
 // Status is conveyed by icon and text, never by colour alone.
 const LABEL: Record<Result["status"], { icon: string; text: string }> = {
+  KEY_REVOKED: { icon: "⚠", text: "Signing key revoked. Do not rely on this signature." },
   INTEGRITY_FAILED: { icon: "⚠", text: "Integrity check failed. Do not rely on this record." },
   RESTRICTED: { icon: "⚠", text: "Issuer restricted. This offer cannot be trusted as verified." },
   VERIFIED: { icon: "✔", text: "Verified: this letter matches the issuer's record." },

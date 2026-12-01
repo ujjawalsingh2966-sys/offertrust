@@ -16,7 +16,7 @@ Implemented on 1 December 2026. This record describes the new code and its local
 
 A generated image-only fictional PDF contained no native text. Real Tesseract recognized its known company and CTC, returning 82 characters in 10,212 ms in this workspace. This is a small local recognition check, not an OCR accuracy benchmark or hosted packaging certification. Reproduce with `npm run validate:ocr`.
 
-Full Vitest coverage run before the final parser edge-case addition passed 558 checks across 72 files, with 92.82 percent server line coverage and 82.55 percent server branch coverage. TypeScript, lint, production build and production dependency audit passed. The final parser edge-case is checked separately; current CI is authoritative for the pushed commit.
+The signing-key follow-up full Vitest run passed 564 checks across 74 files, with 93.10 percent server line coverage and 82.85 percent server branch coverage. TypeScript, lint and production build passed locally. The fictional development corpus matched all ten expected behaviors in its isolated memory database. These are local results; CI remains authoritative for the pushed commit.
 
 Regression coverage includes fabricated AI values without quotes, native page location, unknown periods, monthly/equity math, legitimate resaves, short generic text, report access isolation, copied-code salary privacy, wrong application password, invalid ownership proof, duplicate provider binding and stale/custom-provider recovery rejection. The PostgreSQL suite adds a true distinct-connection upload race test; inspect its CI outcome before claiming that new check passed on PostgreSQL.
 
@@ -28,7 +28,7 @@ Regression coverage includes fabricated AI values without quotes, native page lo
 
 The local process does not have the Sensitive Vercel Production Gemini key. No real Gemini extraction result is claimed. A configured key, healthy app or mocked provider test does not prove a live model call. `npm run validate:gemini` is an explicit operator probe using a generated fictional PDF if a key is securely available to that process.
 
-Hosted new-user email delivery, Google recovery, OCR worker/language packaging and fresh/cached model extraction require authorized fictional/test identities. Cross-candidate near duplicates, broader tabular pay parsing, EML intake, signing-key history, external checkpoints and an adversarial benchmark remain open. Reports are private JSON database fields, not separately encrypted JSON; PDF bytes remain encrypted.
+Hosted new-user email delivery, Google recovery, OCR worker/language packaging and fresh/cached model extraction require authorized fictional/test identities. Cross-candidate near duplicates, broader tabular pay parsing, EML intake, external checkpoints and an independent adversarial benchmark remain open. Reports are private JSON database fields, not separately encrypted JSON; PDF bytes remain encrypted.
 
 ## Competitor snapshot check
 
@@ -36,4 +36,8 @@ Latest public commit heads were checked on 1 December 2026 before this implement
 
 ## CI release evidence
 
-[Run 46596768854](https://github.com/ujjawalsingh2966-sys/offertrust/actions/runs/46596768854) passed all six jobs on source 44c842a, including the distinct-connection PostgreSQL upload regression and browser E2E. A follow-up guard additionally requires a matching application/recovered UID and an active account on the email-verification callback, with revocation checking. Its focused identity checks passed locally; inspect current main CI for the final source result.
+[Run 46596768854](https://github.com/ujjawalsingh2966-sys/offertrust/actions/runs/46596768854) passed all six jobs on source 44c842a, including the distinct-connection PostgreSQL upload regression and browser E2E. A follow-up guard additionally requires a matching application/recovered UID and an active account on the email-verification callback, with revocation checking. The follow-up source 6356273 passed all six jobs in [run 46597159404](https://github.com/ujjawalsingh2966-sys/offertrust/actions/runs/46597159404). Signing-key/corpus follow-up CI must be checked on its own commit.
+
+## Signing-key and corpus follow-up
+
+Versioned signing/key IDs, retained public registry, retired/revoked states and guarded legacy attribution are implemented. [Operator steps](SIGNING-KEY-HISTORY.md) preserve existing keys and require explicit rotation; no production key has been changed. The [fictional development corpus](benchmarks/README.md) records observed synthetic behaviors in an isolated memory database. Broader independent holdout validation and a complete offline signature package remain open.

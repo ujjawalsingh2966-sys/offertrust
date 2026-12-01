@@ -28,7 +28,9 @@
     "vercel-build": "node src/server/db/migrate.ts --if-deploy && next build",
     "smoke": "node --env-file-if-exists=.env scripts/smoke.ts",
     "validate:ocr": "node --import tsx scripts/validate-ocr.ts",
-    "validate:gemini": "node --import tsx scripts/validate-gemini.ts"
+    "validate:gemini": "node --import tsx scripts/validate-gemini.ts",
+    "keys:manage": "node --import tsx scripts/signing-keys.ts",
+    "benchmark:fictional": "node --import tsx scripts/benchmark-fictional.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "0.6.1",

@@ -54,6 +54,8 @@ export const offers = pgTable(
     documentId: uuid("document_id").references(() => documents.id),
     letterHash: text("letter_hash"),
     signature: text("signature"),
+    signingKeyId: text("signing_key_id"),
+    signatureVersion: integer("signature_version").notNull().default(1),
     extractionMethod: extractionMethodEnum("extraction_method"),
     extractionModel: text("extraction_model"),
     analysisReport: jsonb("analysis_report").$type<DocumentAnalysis>(),

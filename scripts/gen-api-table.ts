@@ -15,6 +15,7 @@ export const PURPOSES: Record<string, string> = {
   "GET /api/health": "App and database availability only",
   "GET /api/cron/maintenance":
     "Bearer CRON_SECRET only: expire offers and purge stale operational records",
+  "GET /api/public-keys": "Public key history and status; optional key ID lookup",
   "GET /api/public-key": "Ed25519 public key for offline signature checks",
   "GET /api/institutions": "Institutions for the registration form",
   "GET /api/orgs/verified": "Verified organizations (names only)",

@@ -51,6 +51,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run test:coverage
+      - name: Fictional development corpus (isolated memory database)
+        run: npm run benchmark:fictional
       - uses: actions/upload-artifact@v6
         if: ${{ !cancelled() }}
         with:

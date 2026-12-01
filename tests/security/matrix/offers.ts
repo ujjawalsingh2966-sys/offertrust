@@ -19,4 +19,5 @@ export const cases: Array<{
   { method: "POST", path: "/api/offers/:id/status", roles: ["CANDIDATE", "HR"] },
   { method: "GET", path: "/api/documents/:id", roles: "ANY_AUTHENTICATED" },
   { method: "GET", path: "/api/public-key", roles: "PUBLIC" },
+  { method: "GET", path: "/api/public-keys", roles: "PUBLIC" },
 ];

@@ -2,20 +2,20 @@
 
 The first implementation pass is recorded in [FEATURE-VALIDATION.md](FEATURE-VALIDATION.md). The items below describe remaining acceptance work, not a promised leaderboard outcome.
 
-| Priority | Gap                                               | Done when                                                                                                                     |
-| -------- | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| P0       | Recovery provider rollout and non-Google recovery | Google proof recovery is implemented. Validate its provider/domain setup; other mailbox providers still need a safe workflow. |
-| P0       | Hosted activation and model validation            | Authorized test mailbox delivery succeeds; a fresh fictional PDF records real AI output and safe fallback behavior.           |
-| P0       | Real scanned-PDF recognition                      | Image-only fixture yields expected text/fields on hosting, with timeout/resource cleanup verified.                            |
-| P1       | PostgreSQL upload race validation                 | A distinct-connection regression is added; require a green PostgreSQL CI job before claiming its result.                      |
-| P1       | Broader evidence extraction coverage              | Private reports are implemented; broaden parsing formats. Missing quotes stay unlocated and OCR page numbers stay unknown.    |
-| P1       | Broader compensation formats                      | Explicit monthly/annual components, one-time bonus and multi-year equity are supported; expand ambiguous/tabular cases.       |
-| P1       | Broader near-duplicate coverage                   | Candidate-local screening is implemented. Cross-candidate matching and issuer context need a separate privacy design.         |
-| P2       | Versioned signing keys                            | Records retain key IDs and old public keys; active, retired and revoked keys have tested semantics.                           |
-| P2       | External audit checkpoints                        | Private-data-free signed checkpoints detect later rewriting relative to an independently retained head.                       |
-| P2       | Private EML intake                                | Bounded evidence upload, storage and reviewer UI are connected; supplied headers remain untrusted evidence.                   |
-| P2       | Scoped existence consent                          | Recipient/purpose expiry and revocation explicitly govern existence/count disclosure if adopted.                              |
-| P2       | Reproducible adversarial corpus                   | Fictional labeled samples publish observed outcomes, false flags, extraction errors and latency.                              |
+| Priority | Gap                                               | Done when                                                                                                                                            |
+| -------- | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| P0       | Recovery provider rollout and non-Google recovery | Google proof recovery is implemented. Validate its provider/domain setup; other mailbox providers still need a safe workflow.                        |
+| P0       | Hosted activation and model validation            | Authorized test mailbox delivery succeeds; a fresh fictional PDF records real AI output and safe fallback behavior.                                  |
+| P0       | Real scanned-PDF recognition                      | Image-only fixture yields expected text/fields on hosting, with timeout/resource cleanup verified.                                                   |
+| P1       | PostgreSQL upload race validation                 | A distinct-connection regression is added; require a green PostgreSQL CI job before claiming its result.                                             |
+| P1       | Broader evidence extraction coverage              | Private reports are implemented; broaden parsing formats. Missing quotes stay unlocated and OCR page numbers stay unknown.                           |
+| P1       | Broader compensation formats                      | Explicit monthly/annual components, one-time bonus and multi-year equity are supported; expand ambiguous/tabular cases.                              |
+| P1       | Broader near-duplicate coverage                   | Candidate-local screening is implemented. Cross-candidate matching and issuer context need a separate privacy design.                                |
+| P2       | Signing-key rotation rollout                      | Versioned issuance/history and terminal revocation are implemented/tested; rehearse and validate an operator rotation before production key changes. |
+| P2       | External audit checkpoints                        | Private-data-free signed checkpoints detect later rewriting relative to an independently retained head.                                              |
+| P2       | Private EML intake                                | Bounded evidence upload, storage and reviewer UI are connected; supplied headers remain untrusted evidence.                                          |
+| P2       | Scoped existence consent                          | Recipient/purpose expiry and revocation explicitly govern existence/count disclosure if adopted.                                                     |
+| P2       | Independent adversarial holdout                   | A small deterministic fictional development corpus is recorded; an independent holdout and real extraction/false-flag measurements remain.           |
 
 ## Benchmark design
 

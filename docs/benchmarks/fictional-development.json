@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-12-01T07:38:04.257Z",
+  "corpus": "small deterministic fictional development corpus; no holdout",
+  "database": "new in-memory PGlite",
+  "provider": "one explicitly mocked outage; no live AI requests",
+  "scope": "behavior checks, not extraction accuracy or production performance",
+  "results": [
+    {
+      "name": "issuer-generated exact bytes",
+      "expected": "VERIFIED",
+      "observed": "VERIFIED",
+      "passed": true,
+      "elapsedMs": 6
+    },
+    {
+      "name": "registered code with changed PDF bytes",
+      "expected": "CODE_HASH_MISMATCH",
+      "observed": "CODE_HASH_MISMATCH",
+      "passed": true,
+      "elapsedMs": 5
+    },
+    {
+      "name": "different candidate reuses exact issued PDF",
+      "expected": "REJECTED",
+      "observed": "REJECTED",
+      "passed": true,
+      "elapsedMs": 119
+    },
+    {
+      "name": "candidate submits altered issued-code PDF",
+      "expected": "REJECTED",
+      "observed": "REJECTED",
+      "passed": true,
+      "elapsedMs": 21
+    },
+    {
+      "name": "unregistered native letter stays in review",
+      "expected": "PENDING_VERIFICATION",
+      "observed": "PENDING_VERIFICATION",
+      "passed": true,
+      "elapsedMs": 28
+    },
+    {
+      "name": "legitimate re-save is advisory, not rejection",
+      "expected": "ADVISORY_PENDING",
+      "observed": "ADVISORY_PENDING",
+      "passed": true,
+      "elapsedMs": 27
+    },
+    {
+      "name": "provider double outage falls back to rules",
+      "expected": "RULES_PROVIDER_ERROR",
+      "observed": "RULES_PROVIDER_ERROR",
+      "passed": true,
+      "elapsedMs": 28
+    },
+    {
+      "name": "unknown pay periods are not annualized",
+      "expected": "UNKNOWN",
+      "observed": "UNKNOWN",
+      "passed": true,
+      "elapsedMs": 0
+    },
+    {
+      "name": "invalid signature cannot verify",
+      "expected": "INTEGRITY_FAILED",
+      "observed": "INTEGRITY_FAILED",
+      "passed": true,
+      "elapsedMs": 4
+    },
+    {
+      "name": "revoked key cannot verify",
+      "expected": "KEY_REVOKED",
+      "observed": "KEY_REVOKED",
+      "passed": true,
+      "elapsedMs": 4
+    }
+  ],
+  "allExpected": true
+}

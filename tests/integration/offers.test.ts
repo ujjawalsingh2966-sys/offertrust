@@ -17,7 +17,7 @@ import { GET as getOfferRoute } from "../../src/app/api/offers/[id]/route";
 import { POST as postStatus } from "../../src/app/api/offers/[id]/status/route";
 import { GET as listRoute, POST as issueRoute } from "../../src/app/api/offers/route";
 import { GET as publicKeyRoute } from "../../src/app/api/public-key/route";
-import { getPublicKeyPem, verify } from "../../src/server/security/signing";
+import { getPublicKeyPem, verifyVersioned } from "../../src/server/security/signing";
 import { expireStaleOffers, issueOffer, istDate } from "../../src/server/services/offers";
 import { publicVerify } from "../../src/server/services/verify";
 import type { SessionUser } from "../../src/server/services/session";
@@ -142,7 +142,7 @@ describe("issuance", () => {
     const pem = await (await publicKeyRoute(req("GET", "/api/public-key"))).text();
     expect(pem).toBe(getPublicKeyPem(KEY));
     expect(
-      verify(
+      verifyVersioned(
         {
           offerCode: offer.publicCode,
           letterHash: offer.letterHash!,
@@ -151,6 +151,7 @@ describe("issuance", () => {
         },
         offer.signature!,
         pem,
+        offer.signingKeyId!,
       ),
     ).toBe(true);
 

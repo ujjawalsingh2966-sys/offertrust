@@ -3,7 +3,7 @@ import type { Db } from "../db/client";
 import { blacklistEntries } from "../db/schema/fraud";
 import { offers } from "../db/schema/offers";
 import { organizations } from "../db/schema/organizations";
-import { getPublicKeyPem, verify } from "../security/signing";
+import { verifyRegisteredSignature } from "./signing-keys";
 import { expireStaleOffers, istDate } from "./offers";
 
 export type PublicVerifyResult = {
@@ -14,7 +14,8 @@ export type PublicVerifyResult = {
     | "CODE_HASH_MISMATCH"
     | "NOT_REGISTERED"
     | "INTEGRITY_FAILED"
-    | "RESTRICTED";
+    | "RESTRICTED"
+    | "KEY_REVOKED";
   issuer?: { name: string; blacklisted: boolean; underAppeal?: boolean };
   role?: string;
   issuedOn?: string;
@@ -85,32 +86,34 @@ export async function publicVerify(
   if (code && code !== hit.publicCode.toUpperCase())
     return { status: "CODE_HASH_MISMATCH", issuer: await issuerOf(db, hit.orgId) };
   let signatureValid: boolean | undefined;
-  if (hit.source === "ISSUED" && hit.signature && hit.orgId && hit.letterHash && signingKey) {
-    try {
-      signatureValid = verify(
-        {
-          offerCode: hit.publicCode,
-          letterHash: hit.letterHash,
-          organizationId: hit.orgId,
-          issueDate: istDate(hit.createdAt),
-        },
-        hit.signature,
-        getPublicKeyPem(signingKey),
-      );
-    } catch {
-      signatureValid = false;
-    }
+  let keyRevoked = false;
+  if (hit.source === "ISSUED" && hit.orgId && hit.letterHash) {
+    const trust = await verifyRegisteredSignature(
+      db,
+      hit,
+      {
+        offerCode: hit.publicCode,
+        letterHash: hit.letterHash,
+        organizationId: hit.orgId,
+        issueDate: istDate(hit.createdAt),
+      },
+      signingKey,
+    );
+    signatureValid = trust === "VALID";
+    keyRevoked = trust === "REVOKED";
   }
   const issuer = await issuerOf(db, hit.orgId);
   if (hit.source === "ISSUED" && signatureValid !== true) signatureValid = false;
   return {
     status: issuer?.blacklisted
       ? "RESTRICTED"
-      : signatureValid === false
-        ? "INTEGRITY_FAILED"
-        : hit.verificationStatus === "PENDING_VERIFICATION"
-          ? "NOT_REGISTERED"
-          : hit.verificationStatus,
+      : keyRevoked
+        ? "KEY_REVOKED"
+        : signatureValid === false
+          ? "INTEGRITY_FAILED"
+          : hit.verificationStatus === "PENDING_VERIFICATION"
+            ? "NOT_REGISTERED"
+            : hit.verificationStatus,
     issuer,
     ...(hit.roleTitle && { role: hit.roleTitle }),
     issuedOn: istDate(hit.createdAt),

@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { and, desc, eq, inArray, lt, sql, type SQL } from "drizzle-orm";
 import type { Db } from "../db/client";
 import { documents } from "../db/schema/documents";
+import { signingKeys } from "../db/schema/signing-keys";
 import { users } from "../db/schema/identity";
 import { offerStatusHistory, offers } from "../db/schema/offers";
 import { organizations } from "../db/schema/organizations";
@@ -11,7 +12,8 @@ import { normalizedRole, termsFingerprint } from "../domain/fingerprint";
 import { nextLifecycleStatus, type LifecycleStatus } from "../domain/lifecycle";
 import { env } from "../env";
 import { AppError } from "../http/errors";
-import { sign } from "../security/signing";
+import { signVersioned } from "../security/signing";
+import { registerSigningKey } from "./signing-keys";
 import { appendAudit } from "./audit";
 import { storeDocument } from "./document";
 import { assertNotBlacklisted } from "./blacklist-guard";
@@ -121,9 +123,11 @@ export async function issueOffer(
         kind: "OFFER_LETTER",
       });
       const letterHash = createHash("sha256").update(pdf).digest("hex");
-      const signature = sign(
+      const key = await registerSigningKey(tx, signingKey);
+      const signature = signVersioned(
         { offerCode: code, letterHash, organizationId: orgId, issueDate },
         signingKey,
+        key.id,
       );
 
       const [candidate] = await tx
@@ -156,6 +160,8 @@ export async function issueOffer(
           documentId: doc.id,
           letterHash,
           signature,
+          signingKeyId: key.id,
+          signatureVersion: 2,
         })
         .returning({ id: offers.id });
       await tx.insert(offerStatusHistory).values({
@@ -170,7 +176,7 @@ export async function issueOffer(
         action: "OFFER_ISSUED",
         targetType: "OFFER",
         targetId: offer.id,
-        metadata: { publicCode: code, orgId },
+        metadata: { publicCode: code, orgId, signingKeyId: key.id, signatureVersion: 2 },
       });
       if (candidate) {
         await notify(tx, {
@@ -314,6 +320,8 @@ export async function getOffer(db: Db, actor: SessionUser, id: string, now: Date
   const [row] = await db
     .select({
       ...listColumns,
+      signingKeyId: offers.signingKeyId,
+      signingKeyStatus: signingKeys.status,
       workLocation: offers.workLocation,
       analysisReport: offers.analysisReport,
       riskSignals: offers.riskSignals,
@@ -324,6 +332,7 @@ export async function getOffer(db: Db, actor: SessionUser, id: string, now: Date
     })
     .from(offers)
     .leftJoin(organizations, eq(organizations.id, offers.orgId))
+    .leftJoin(signingKeys, eq(signingKeys.id, offers.signingKeyId))
     .where(and(eq(offers.id, id), scopeWhere(scope)));
   if (!row) throw NOT_FOUND();
   const history = await db

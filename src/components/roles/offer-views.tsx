@@ -175,6 +175,17 @@ export function OfferDetail({
         {side ? <TransitionButtons o={o} side={side} /> : null}
       </Card>
       <DocumentAnalysisView report={o.analysisReport} />
+      {o.source === "ISSUED" && o.signingKeyId ? (
+        <Card>
+          <h2 className="text-lg font-bold">Signing key status</h2>
+          <p>
+            {o.signingKeyStatus ?? "Unavailable"}.{" "}
+            {o.signingKeyStatus === "REVOKED"
+              ? "Do not rely on this signature; the registry status above is historical."
+              : "Check the public verification page for current file and signature trust."}
+          </p>
+        </Card>
+      ) : null}
       {o.rejectionReason ? (
         <Card>
           <h2 className="text-lg font-bold">Why this was rejected</h2>

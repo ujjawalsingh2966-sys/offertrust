@@ -4,15 +4,15 @@ Use Node 24 and the checked-in package lock. Store secrets in the selected hosti
 
 ## Application configuration
 
-| Variable                | Purpose and requirement                                                               |
-| ----------------------- | ------------------------------------------------------------------------------------- |
-| APP_URL                 | Exact canonical origin. Required; aliases redirect here and mutations enforce Origin. |
-| DATABASE_URL            | Isolated PostgreSQL connection for hosting. PGlite is available for local tests.      |
-| DOCUMENT_ENCRYPTION_KEY | Production-required storage encryption key; retain securely for existing documents.   |
-| SIGNING_PRIVATE_KEY     | Production-required Ed25519 private key; changing it needs a key-history migration.   |
-| CRON_SECRET             | Production-required maintenance bearer secret.                                        |
-| DB_POOL_MAX             | PostgreSQL pool limit; default 5.                                                     |
-| K_THRESHOLD             | Minimum distinct contributors; default 5, minimum accepted 3.                         |
+| Variable                | Purpose and requirement                                                                                                                   |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| APP_URL                 | Exact canonical origin. Required; aliases redirect here and mutations enforce Origin.                                                     |
+| DATABASE_URL            | Isolated PostgreSQL connection for hosting. PGlite is available for local tests.                                                          |
+| DOCUMENT_ENCRYPTION_KEY | Production-required storage encryption key; retain securely for existing documents.                                                       |
+| SIGNING_PRIVATE_KEY     | Production-required Ed25519 private key; archive legacy mappings before replacing it; follow [key-history steps](SIGNING-KEY-HISTORY.md). |
+| CRON_SECRET             | Production-required maintenance bearer secret.                                                                                            |
+| DB_POOL_MAX             | PostgreSQL pool limit; default 5.                                                                                                         |
+| K_THRESHOLD             | Minimum distinct contributors; default 5, minimum accepted 3.                                                                             |
 
 Do not generate replacement encryption/signing keys for an existing database merely to fix a deploy: existing encrypted files and signature verification depend on the original key material.
 
