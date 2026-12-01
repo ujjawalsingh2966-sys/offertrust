@@ -281,14 +281,23 @@ export async function verifyEmailWithToken(db: Db, idToken: string): Promise<{ v
   if (!isFirebaseConfigured()) {
     throw new AppError("VALIDATION_ERROR", "Email verification is not configured");
   }
-  const verifiedEmail = await verifyFirebaseEmailToken(idToken);
-  if (!verifiedEmail) {
+  const identity = await verifyFirebaseEmailToken(idToken);
+  if (!identity) {
     throw new AppError("VALIDATION_ERROR", "Invalid or unverified email token");
   }
-  await db
+  const verified = await db
     .update(users)
     .set({ emailVerified: true })
-    .where(sql`lower(${users.email}) = ${verifiedEmail}`);
+    .where(
+      and(
+        sql`lower(${users.email}) = ${identity.email}`,
+        sql`coalesce(${users.firebaseUid}, ${users.id}::text) = ${identity.uid}`,
+        eq(users.status, "ACTIVE"),
+      ),
+    )
+    .returning({ id: users.id });
+  if (!verified.length)
+    throw new AppError("VALIDATION_ERROR", "Identity binding requires recovery");
   return { verified: true };
 }
 

@@ -67,14 +67,20 @@ export async function isFirebaseEmailVerified(
   }
 }
 
-/** Verifies a Firebase ID token and returns the verified lowercase email, or null if invalid. */
-export async function verifyFirebaseEmailToken(idToken: string): Promise<string | null> {
+/** Verifies a revocation-checked Firebase identity; callers must enforce its app binding. */
+export async function verifyFirebaseEmailToken(
+  idToken: string,
+): Promise<{ email: string; uid: string } | null> {
   const app = await getFirebaseApp();
   if (!app) return null;
   const { getAuth } = await import("firebase-admin/auth");
-  const decoded = await getAuth(app).verifyIdToken(idToken);
-  if (!decoded.email || decoded.email_verified !== true) return null;
-  return decoded.email.trim().toLowerCase();
+  try {
+    const decoded = await getAuth(app).verifyIdToken(idToken, true);
+    if (!decoded.email || decoded.email_verified !== true) return null;
+    return { email: decoded.email.trim().toLowerCase(), uid: decoded.uid };
+  } catch {
+    return null;
+  }
 }
 
 /** A fresh real-provider login plus app credentials can reconcile a legacy identity.

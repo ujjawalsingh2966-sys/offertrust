@@ -33,3 +33,7 @@ Hosted new-user email delivery, Google recovery, OCR worker/language packaging a
 ## Competitor snapshot check
 
 Latest public commit heads were checked on 1 December 2026 before this implementation. All nine matched the earlier reviewed snapshots: Jay 9b559a9, Neeraj 9f91ca9, Hemant 91bb5ca, OfferVault a313f84, Anamika e947ff0, Shashank d64cba7, Shwet e80cd38, Aadarsh 6c12b23 and HIRLY a4a76b9. Harshit source remains unknown. The comparison informed priorities; no leaderboard score or competitor superiority is inferred from these heads.
+
+## CI release evidence
+
+[Run 46596768854](https://github.com/ujjawalsingh2966-sys/offertrust/actions/runs/46596768854) passed all six jobs on source 44c842a, including the distinct-connection PostgreSQL upload regression and browser E2E. A follow-up guard additionally requires a matching application/recovered UID and an active account on the email-verification callback, with revocation checking. Its focused identity checks passed locally; inspect current main CI for the final source result.
