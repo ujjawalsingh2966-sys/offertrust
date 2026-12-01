@@ -2,6 +2,15 @@
 
 Recorded on 1 December 2026 (IST). Results below are snapshots, not permanent guarantees. Inspect the current [main CI](https://github.com/ujjawalsingh2966-sys/offertrust/actions/workflows/ci.yml?query=branch%3Amain) before release.
 
+## Latest checks (2 December 2026, IST)
+
+- **GitHub CI on `5487408` ([run 46733951783](https://github.com/ujjawalsingh2966-sys/offertrust/actions/runs/46733951783)):** `build`, `test`, `audit`, `postgres`, and `e2e` all passed; `quality` failed solely on `npm run format:check` due to `next.config.ts` formatting (fixed in the follow-up commit).
+- **Live Vercel & Neon verification (`https://offertrust-dinubihar.vercel.app`):**
+  - Pinning `jose` to `^5.10.0` with a regenerated `package-lock.json` (`aa02253`) resolved CJS `require()` loading of `firebase-admin/auth` cleanly locally and deployed to production.
+  - Verified HTTP `200` on `/api/health` (`{"status":"ok"}`), `/api/public-keys`, `/register`, redesigned `/` (`fa667c9` / `84fb116` launchpad), and redesigned `/verify/OT-2025-7K3M-Q9XA` (`5487408`).
+  - Verified live `POST /api/auth/login` returning HTTP `200` + session cookie across all five evaluator demo accounts (`asha@students.example`, `hr@acme.example`, `companyadmin@acme.example`, `coordinator@demo-institute.example`, `admin@offertrust.demo`) with `Demo@12345!`.
+- **Open live provider checks:** Live new-user Firebase verification email delivery, Google legacy recovery UI, real Vercel Gemini AI extraction (`GEMINI_API_KEY` output), and hosted image-only OCR execution remain to be explicitly exercised in a live browser journey.
+
 ## New implementation pass
 
 See [FEATURE-VALIDATION.md](FEATURE-VALIDATION.md) for document evidence, compensation reconciliation, candidate-local similarity, Google-proof legacy recovery and current local checks. Previous run figures below are historical baselines, not results for later source changes.

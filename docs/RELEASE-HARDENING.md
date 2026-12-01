@@ -5,7 +5,10 @@ verification resend, honest callback states, provider UID binding, verified-only
 pre-registration offer claiming, opt-in discovery, concurrent upload receipts,
 public integrity/restriction statuses, bounded PDF extraction and PDF rasterization
 before OCR. Upload results now identify rules versus AI extraction. The production
-dependency chain overrides gRPC to a compatible patched release.
+dependency chain overrides `@grpc/grpc-js` and pins `jose` to `^5.10.0` (with a
+regenerated lockfile) so `firebase-admin` / `jwks-rsa` load without `ERR_REQUIRE_ESM`.
+The redesigned `/` homepage and `/login` expose one-click synthetic demo logins (`Demo@12345!`)
+across all five evaluator roles.
 
 ## Migration and deployment
 

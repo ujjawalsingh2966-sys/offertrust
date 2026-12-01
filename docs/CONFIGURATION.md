@@ -29,7 +29,7 @@ Client and server configuration must refer to the same Firebase project.
 | FIREBASE_CLIENT_EMAIL            | Server service-account identity.                       |
 | FIREBASE_PRIVATE_KEY             | Server service-account private key; treat as a secret. |
 
-Authorize the intended app domain in Firebase. Production registration requires provider configuration; unverified users cannot gain sessions through missing-provider fallback. New provider UIDs bind to application IDs. Legacy recovery now accepts the application password plus a recent verified Google Firebase login, checks revocation/disabled status, and stores a unique provider UID binding. Custom-token sessions cannot supply this independent proof. The optional login button requires NEXT_PUBLIC_FIREBASE_RECOVERY_GOOGLE_ENABLED=true and an enabled Google provider/authorized domain in Firebase. It defaults off until that setup is validated. Non-Google recovery remains open; see [feature validation](FEATURE-VALIDATION.md). Verify delivery with an authorized mailbox.
+Authorize the intended app domain in Firebase. `package.json` pins `jose` to `^5.10.0` (alongside `@grpc/grpc-js`) in `package-lock.json` so `firebase-admin` / `jwks-rsa` load without `ERR_REQUIRE_ESM` on Node/Vercel. Production registration requires provider configuration; unverified users cannot gain sessions through missing-provider fallback. New provider UIDs bind to application IDs. Legacy recovery now accepts the application password plus a recent verified Google Firebase login, checks revocation/disabled status, and stores a unique provider UID binding. Custom-token sessions cannot supply this independent proof. The optional login button requires NEXT_PUBLIC_FIREBASE_RECOVERY_GOOGLE_ENABLED=true and an enabled Google provider/authorized domain in Firebase. It defaults off until that setup is validated. Non-Google recovery remains open; see [feature validation](FEATURE-VALIDATION.md). Verify delivery with an authorized mailbox.
 
 A callback page without an action code does not certify mailbox ownership. Verified login, not registration alone, attaches unclaimed email-matching offers.
 
@@ -49,7 +49,7 @@ The recorded Preview has only APP_URL and GEMINI_API_KEY. That is insufficient f
 
 ## Fictional demo data
 
-Use [DEMO.md](DEMO.md) for the guarded disposable E2E database. SEED_PASSWORD and SMOKE_PASSWORD are operator variables for synthetic fixtures, not published live credentials. Never seed/reset the live service to make a demo or check pass.
+Use [DEMO.md](DEMO.md) for the guarded disposable E2E database and evaluator walkthroughs. `SEED_PASSWORD` and `SMOKE_PASSWORD` are operator variables for seeding/smoke runs; `NEXT_PUBLIC_DEMO_PASSWORD` optionally overrides the evaluator demo launchpad password on `/` and `/login` (defaults to `Demo@12345!`). Never reuse demo credentials for real user accounts.
 
 ## Fictional extraction probes
 

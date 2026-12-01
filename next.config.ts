@@ -8,7 +8,12 @@ const nextConfig: NextConfig = {
   distDir: process.env.NEXT_DIST_DIR || ".next",
   // PGlite ships wasm assets that must be loaded from node_modules, not bundled.
   // firebase-admin: avoids ERR_REQUIRE_ESM from bundled jose.
-  serverExternalPackages: ["@electric-sql/pglite", "@napi-rs/canvas", "tesseract.js", "firebase-admin"],
+  serverExternalPackages: [
+    "@electric-sql/pglite",
+    "@napi-rs/canvas",
+    "tesseract.js",
+    "firebase-admin",
+  ],
 };
 
 export default nextConfig;
