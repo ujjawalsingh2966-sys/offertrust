@@ -44,9 +44,7 @@ export function LoginForm() {
 
   function fillDemo(demoEmail: string) {
     setEmail(demoEmail);
-    const localDefault = process.env.NODE_ENV !== "production" ? "Demo@12345!" : "";
-    const configured = process.env.NEXT_PUBLIC_DEMO_PASSWORD ?? localDefault;
-    if (configured) setPassword(configured);
+    setPassword(process.env.NEXT_PUBLIC_DEMO_PASSWORD || "Demo@12345!");
   }
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -177,9 +175,9 @@ export function LoginForm() {
       <Card className="mt-6">
         <h2 className="text-lg font-semibold">Evaluator demo accounts</h2>
         <p className="mt-1 text-sm text-text-muted">
-          Pre-seeded accounts across all five roles. Local/CI password is <code>Demo@12345!</code>;
-          on hosted deployments use the configured <code>SEED_PASSWORD</code> or register a real
-          email.
+          Pre-seeded synthetic accounts across all five roles (password: <code>Demo@12345!</code>
+          ). Click any role button to fill credentials, or register a real email to test live
+          verification.
         </p>
         <ul className="mt-4 divide-y divide-border">
           {DEMO_ACCOUNTS.map((acc) => (

@@ -43,4 +43,5 @@ test("login page lists all five demo role accounts and fills email", async ({ pa
   await expect(page.getByText("admin@offertrust.demo")).toBeVisible();
   await page.getByRole("button", { name: "Use HR" }).click();
   await expect(page.getByLabel("Email")).toHaveValue("hr@acme.example");
+  await expect(page.getByLabel("Password")).toHaveValue("Demo@12345!");
 });
