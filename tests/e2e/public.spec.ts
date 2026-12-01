@@ -32,3 +32,15 @@ test("blacklist and transparency render seeded data", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Offers by pay band" })).toBeVisible();
   await expect(page.getByRole("cell", { name: "Not enough data" }).first()).toBeVisible();
 });
+
+test("login page lists all five demo role accounts and fills email", async ({ page }) => {
+  await page.goto("/login");
+  await expect(page.getByRole("heading", { name: "Evaluator demo accounts" })).toBeVisible();
+  await expect(page.getByText("asha@students.example")).toBeVisible();
+  await expect(page.getByText("hr@acme.example")).toBeVisible();
+  await expect(page.getByText("companyadmin@acme.example")).toBeVisible();
+  await expect(page.getByText("coordinator@demo-institute.example")).toBeVisible();
+  await expect(page.getByText("admin@offertrust.demo")).toBeVisible();
+  await page.getByRole("button", { name: "Use HR" }).click();
+  await expect(page.getByLabel("Email")).toHaveValue("hr@acme.example");
+});

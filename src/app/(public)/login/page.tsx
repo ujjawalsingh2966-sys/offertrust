@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Log in" };
 
 export default function LoginPage() {
   return (
-    <div className="max-w-md">
+    <div className="max-w-xl">
       <PageHeader title="Log in" />
       <LoginForm />
       <p className="mt-6">
