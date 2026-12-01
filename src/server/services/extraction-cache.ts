@@ -36,6 +36,7 @@ export async function extractWithCache(
     if (parsed.success)
       return {
         method: "GEMINI",
+        cacheHit: true,
         extraction: parsed.data,
         advisoryFlags: parsed.data.aiFlags ?? [],
       };
@@ -49,5 +50,5 @@ export async function extractWithCache(
       target: extractionCache.key,
       set: { result: result.extraction, createdAt: now },
     });
-  return result;
+  return { ...result, cacheHit: false };
 }

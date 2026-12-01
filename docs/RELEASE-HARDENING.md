@@ -14,11 +14,9 @@ explicit choice in Settings; existing grants for compensation are preserved.
 Apply migrations through the normal migration command before deploying the exact
 reviewed commit. Never seed or reset the live database to validate this release.
 
-Existing Firebase users created by the old email-only helper can have UIDs that
-differ from PostgreSQL user IDs. Those identities require an owner-verified
-reconciliation before using the new resend/synchronization flow. Do not delete
-users, mint tokens for arbitrary email addresses or mark all real users verified.
-This is a release blocker requiring a staged identity migration for affected users.
+Migrations 0005 and 0006 add nullable analysis_report and unique nullable firebase_uid fields. Existing documents/accounts are preserved. New reports are not backfilled automatically.
+
+Legacy Firebase recovery is implemented for accounts that can supply their application password plus a recent independent verified Google login. It checks token revocation, provider, age and disabled state, then records a unique binding and audit event without issuing an app session. Custom-token sessions are rejected as recovery proof. The Google recovery UI defaults off pending provider/domain configuration and hosted validation. Other providers remain an open recovery limitation; never delete users or mark all real accounts verified.
 
 The disposable E2E seed marks only its guarded local database's fictional fixtures
 verified. For a judge demo, provision an isolated deployment/database with controlled
@@ -40,7 +38,5 @@ local canvas and Tesseract; its language resources and worker packaging need sta
 verification in the target deployment. Parsing/resource caps are defense in depth,
 not a full untrusted-PDF process sandbox.
 
-EML intake/reviewer integration, compensation source-quote reports, richer near-
-duplicate checks, key rotation and independent benchmark publication remain follow-up
-work. The email parser helper alone is not an implemented email-evidence product.
+Private source-quote reports, deterministic compensation reconciliation and candidate-local near-duplicate screening are implemented. EML intake/reviewer integration, broader matching/parsing, key rotation and independent benchmark publication remain follow-up work. The email parser helper alone is not an implemented email-evidence product.
 Do not claim those features or a guaranteed hackathon score.

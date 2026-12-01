@@ -24,6 +24,7 @@ export type GeminiExtraction = z.infer<typeof extractionSchema>;
 /** Returns only fields and advisory notes. It cannot carry a verification status (22.1). */
 export type ExtractionOutcome = {
   method: "GEMINI" | "RULES";
+  cacheHit?: boolean;
   extraction: GeminiExtraction;
   advisoryFlags: string[];
 };
@@ -45,6 +46,7 @@ export type GeminiDeps = {
   model?: string;
   client?: GeminiClient;
   timeoutMs?: number;
+  onFailure?: (reason: "TIMEOUT" | "INVALID_OUTPUT" | "PROVIDER_ERROR") => void;
 };
 
 const SYSTEM_INSTRUCTION =
@@ -95,9 +97,12 @@ export async function extractWithGemini(
   if (!deps.apiKey) return null;
   const client = deps.client ?? sdkClient(deps.apiKey);
   const controller = new AbortController();
+  let timedOut = false;
+  let invalid = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<never>((_, reject) => {
     timer = setTimeout(() => {
+      timedOut = true;
       controller.abort();
       reject(new Error("gemini timeout"));
     }, deps.timeoutMs ?? TIMEOUT_MS);
@@ -114,15 +119,23 @@ export async function extractWithGemini(
       }),
       timeout,
     ]);
-    if (!text) return null;
+    invalid = true;
+    if (!text) {
+      deps.onFailure?.("INVALID_OUTPUT");
+      return null;
+    }
     const parsed = extractionSchema.safeParse(JSON.parse(text));
-    if (!parsed.success) return null;
+    if (!parsed.success) {
+      deps.onFailure?.("INVALID_OUTPUT");
+      return null;
+    }
     return {
       method: "GEMINI",
       extraction: parsed.data,
       advisoryFlags: parsed.data.aiFlags ?? [],
     };
   } catch {
+    deps.onFailure?.(timedOut ? "TIMEOUT" : invalid ? "INVALID_OUTPUT" : "PROVIDER_ERROR");
     return null;
   } finally {
     clearTimeout(timer);

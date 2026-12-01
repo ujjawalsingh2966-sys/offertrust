@@ -1,5 +1,8 @@
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { Pool } from "pg";
+import { readFileSync } from "node:fs";
+import { processUpload } from "../../src/server/services/upload";
+import { makeUser } from "../helpers/test-db";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { runMigrations } from "../../src/server/db/migrate";
 import { schema, type Db } from "../../src/server/db/client";
@@ -109,6 +112,23 @@ it("database triggers reject UPDATE, DELETE and TRUNCATE", async () => {
     await expect(pool.query(query)).rejects.toThrow(/audit_head cannot be deleted or truncated/);
   expect(await verifyAuditChain(db)).toMatchObject({ ok: true, count: 8 });
   await assertAuditHeadMatches(8);
+});
+
+it("serializes identical uploads on separate PostgreSQL connections and stores one document", async () => {
+  const actor = await makeUser(db);
+  const bytes = readFileSync("fixtures/genuine.pdf");
+  const connections = await Promise.all([pool.connect(), pool.connect()]);
+  try {
+    const outcomes = await Promise.all(
+      connections.map((client) => processUpload(drizzle({ client, schema }), actor, bytes)),
+    );
+    expect(new Set(outcomes.map((x) => x.id)).size).toBe(1);
+    expect(outcomes.filter((x) => x.created)).toHaveLength(1);
+    expect((await pool.query("select count(*)::int as n from documents")).rows[0].n).toBe(1);
+    expect(await verifyAuditChain(db)).toMatchObject({ ok: true, count: 9 });
+  } finally {
+    connections.forEach((c) => c.release());
+  }
 });
 
 it("detects tail-row deletion when audit_events triggers are disabled", async () => {

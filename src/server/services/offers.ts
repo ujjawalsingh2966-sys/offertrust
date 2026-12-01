@@ -315,6 +315,7 @@ export async function getOffer(db: Db, actor: SessionUser, id: string, now: Date
     .select({
       ...listColumns,
       workLocation: offers.workLocation,
+      analysisReport: offers.analysisReport,
       riskSignals: offers.riskSignals,
       extractionMethod: offers.extractionMethod,
       extractionModel: offers.extractionModel,

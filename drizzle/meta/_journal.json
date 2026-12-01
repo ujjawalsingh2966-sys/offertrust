@@ -36,6 +36,20 @@
       "when": 1796076723733,
       "tag": "0004_explicit_discovery",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796088760734,
+      "tag": "0005_document_analysis",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796088899731,
+      "tag": "0006_recovery_identity",
+      "breakpoints": true
     }
   ]
 }

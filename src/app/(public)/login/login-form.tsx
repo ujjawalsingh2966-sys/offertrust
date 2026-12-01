@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { Alert, Button, Field, LiveRegion } from "@/components/ui";
 import { ROLE_HOME, type Role } from "@/lib/nav";
-import { sendVerificationWithCustomToken } from "@/lib/firebase-client";
+import { recoveryProofFromGoogle, sendVerificationWithCustomToken } from "@/lib/firebase-client";
 import { postJson } from "@/lib/post-json";
 
 export function LoginForm() {
@@ -57,6 +57,30 @@ export function LoginForm() {
       setBusy(false);
     }
   }
+  async function recover(form: HTMLFormElement) {
+    setBusy(true);
+    setError("");
+    try {
+      const data = new FormData(form);
+      const idToken = await recoveryProofFromGoogle();
+      const response = await postJson<{ recovered: boolean }>("/api/auth/recover-identity", {
+        email: data.get("email"),
+        password: data.get("password"),
+        idToken,
+      });
+      setError(
+        response.ok
+          ? "Identity recovered. Sign in with your application password."
+          : response.message,
+      );
+    } catch {
+      setError(
+        "Recovery unavailable. Use the matching Google mailbox; contact support if its provider is not enabled.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
   return (
     <form onSubmit={onSubmit} noValidate>
       <div ref={alertRef} tabIndex={-1}>
@@ -91,6 +115,17 @@ export function LoginForm() {
       >
         Resend verification email
       </Button>
+      {process.env.NEXT_PUBLIC_FIREBASE_RECOVERY_GOOGLE_ENABLED === "true" ? (
+        <Button
+          type="button"
+          disabled={busy}
+          onClick={(e) => {
+            if (e.currentTarget.form) void recover(e.currentTarget.form);
+          }}
+        >
+          Recover legacy identity with Google
+        </Button>
+      ) : null}
       <p className="mt-3 text-sm">Enter your account email and password to resend verification.</p>
     </form>
   );

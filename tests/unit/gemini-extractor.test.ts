@@ -77,3 +77,31 @@ describe("extractWithGemini", () => {
     expect(generate).not.toHaveBeenCalled();
   });
 });
+
+it("reports bounded fallback reasons without exposing provider error text", async () => {
+  const onFailure = vi.fn();
+  await extractWithGemini(pdf, {
+    apiKey: "test",
+    client: {
+      generate: async () => {
+        throw new Error("secret provider details");
+      },
+    },
+    onFailure,
+  });
+  expect(onFailure).toHaveBeenLastCalledWith("PROVIDER_ERROR");
+  await extractWithGemini(pdf, {
+    apiKey: "test",
+    client: { generate: async () => "not json" },
+    onFailure,
+  });
+  expect(onFailure).toHaveBeenLastCalledWith("INVALID_OUTPUT");
+  await extractWithGemini(pdf, {
+    apiKey: "test",
+    client: { generate: () => new Promise(() => {}) },
+    timeoutMs: 5,
+    onFailure,
+  });
+  expect(onFailure).toHaveBeenLastCalledWith("TIMEOUT");
+  expect(JSON.stringify(onFailure.mock.calls)).not.toContain("secret");
+});

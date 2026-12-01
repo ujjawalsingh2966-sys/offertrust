@@ -1,3 +1,4 @@
+import type { DocumentAnalysis } from "../../domain/document-analysis";
 import { sql } from "drizzle-orm";
 import {
   check,
@@ -55,6 +56,7 @@ export const offers = pgTable(
     signature: text("signature"),
     extractionMethod: extractionMethodEnum("extraction_method"),
     extractionModel: text("extraction_model"),
+    analysisReport: jsonb("analysis_report").$type<DocumentAnalysis>(),
     riskSignals: jsonb("risk_signals").$type<RiskSignalRecord[]>(),
     referencedCode: text("referenced_code"),
     rejectionReason: text("rejection_reason"),

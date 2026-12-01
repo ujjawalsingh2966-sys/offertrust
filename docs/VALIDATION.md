@@ -2,6 +2,10 @@
 
 Recorded on 1 December 2026 (IST). Results below are snapshots, not permanent guarantees. Inspect the current [main CI](https://github.com/ujjawalsingh2966-sys/offertrust/actions/workflows/ci.yml?query=branch%3Amain) before release.
 
+## New implementation pass
+
+See [FEATURE-VALIDATION.md](FEATURE-VALIDATION.md) for document evidence, compensation reconciliation, candidate-local similarity, Google-proof legacy recovery and current local checks. Previous run figures below are historical baselines, not results for later source changes.
+
 ## Automated baseline
 
 Source: commit [9039bb5](https://github.com/ujjawalsingh2966-sys/offertrust/commit/9039bb5b9541939fbb6e1bd21a09cf38795ecfa8). Its six jobs passed in [main run 46527234302](https://github.com/ujjawalsingh2966-sys/offertrust/actions/runs/46527234302).

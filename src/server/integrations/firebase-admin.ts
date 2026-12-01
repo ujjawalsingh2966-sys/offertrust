@@ -31,6 +31,7 @@ async function getFirebaseApp(): Promise<App | null> {
 export async function createVerificationCustomToken(
   email: string,
   applicationUserId: string,
+  recoveredUid?: string | null,
 ): Promise<string | null> {
   const app = await getFirebaseApp();
   if (!app) return null;
@@ -41,9 +42,11 @@ export async function createVerificationCustomToken(
     uid = (await auth.getUserByEmail(email)).uid;
   } catch (error) {
     if ((error as { code?: string }).code !== "auth/user-not-found") throw error;
+    if (recoveredUid) throw new Error("Recovered identity is unavailable");
     uid = (await auth.createUser({ uid: applicationUserId, email })).uid;
   }
-  if (uid !== applicationUserId) throw new Error("Provider identity requires ownership recovery");
+  if (uid !== (recoveredUid ?? applicationUserId))
+    throw new Error("Provider identity requires ownership recovery");
   return auth.createCustomToken(uid);
 }
 
@@ -51,13 +54,14 @@ export async function createVerificationCustomToken(
 export async function isFirebaseEmailVerified(
   email: string,
   applicationUserId: string,
+  recoveredUid?: string | null,
 ): Promise<boolean> {
   const app = await getFirebaseApp();
   if (!app) return false;
   const { getAuth } = await import("firebase-admin/auth");
   try {
     const u = await getAuth(app).getUserByEmail(email);
-    return u.uid === applicationUserId && u.emailVerified === true;
+    return u.uid === (recoveredUid ?? applicationUserId) && u.emailVerified === true;
   } catch {
     return false;
   }
@@ -71,4 +75,37 @@ export async function verifyFirebaseEmailToken(idToken: string): Promise<string 
   const decoded = await getAuth(app).verifyIdToken(idToken);
   if (!decoded.email || decoded.email_verified !== true) return null;
   return decoded.email.trim().toLowerCase();
+}
+
+/** A fresh real-provider login plus app credentials can reconcile a legacy identity.
+ * Custom-token sessions cannot serve as independent ownership proof.
+ */
+export async function verifyRecoveryIdentity(
+  idToken: string,
+  email: string,
+  now = Date.now(),
+): Promise<string | null> {
+  const app = await getFirebaseApp();
+  if (!app) return null;
+  const { getAuth } = await import("firebase-admin/auth");
+  try {
+    const auth = getAuth(app);
+    const decoded = await auth.verifyIdToken(idToken, true);
+    const age = now / 1000 - decoded.auth_time;
+    if (
+      !decoded.email_verified ||
+      decoded.email?.trim().toLowerCase() !== email ||
+      !Number.isFinite(age) ||
+      age < 0 ||
+      age > 300 ||
+      decoded.firebase?.sign_in_provider !== "google.com"
+    )
+      return null;
+    const user = await auth.getUser(decoded.uid);
+    if (user.disabled || !user.emailVerified || user.email?.trim().toLowerCase() !== email)
+      return null;
+    return user.uid;
+  } catch {
+    return null;
+  }
 }

@@ -24,7 +24,7 @@ it("requires the pending account password and creates no session", async () => {
   expect(await resendVerification(t.db, { email: u.email, password: "recovery-password" })).toEqual(
     { firebaseCustomToken: "verification-token" },
   );
-  expect(provider.create).toHaveBeenCalledWith(u.email, u.id);
+  expect(provider.create).toHaveBeenCalledWith(u.email, u.id, null);
   expect(await t.db.select().from(schema.sessions)).toHaveLength(0);
 });
 it("enforces a persistent per-account resend budget", async () => {

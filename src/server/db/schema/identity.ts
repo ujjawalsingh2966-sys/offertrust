@@ -30,6 +30,7 @@ export const users = pgTable(
     graduationYear: integer("graduation_year"),
     status: userStatusEnum("status").notNull().default("ACTIVE"),
     suspendedReason: text("suspended_reason"),
+    firebaseUid: text("firebase_uid").unique(),
     emailVerified: boolean("email_verified").notNull().default(false),
     privacyDiscoverable: boolean("privacy_discoverable").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

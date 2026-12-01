@@ -19,7 +19,7 @@
 
 Static badges describe capabilities or recorded CI checks. The CI badge tracks current main; dated results and their scope are in the validation report.
 
-OfferTrust is a web portal that lets students, companies and placement offices tell genuine job offers from fake ones. Companies issue digitally signed offer letters. Candidates upload letters they received, and the portal checks them against the issuer's record and against fraud signals. Anyone can verify a letter by its offer code or the PDF's SHA-256 hash, without uploading the file. HR staff can read another employer's offer details only after the candidate grants consent, and every grant is logged. Fraud reports go through investigation, a public blacklist and an appeal process, and every business action lands in a tamper-evident audit chain. When configured, Gemini helps extract fields from letters; deterministic checks and authorized human reviewers determine the workflow outcome. Live model extraction still requires a recorded provider run.
+OfferTrust is a web portal that lets students, companies and placement offices tell genuine job offers from fake ones. Companies issue digitally signed offer letters. Candidates upload letters they received, and the portal checks them against the issuer's record and against fraud signals. Anyone can verify a letter by its offer code or the PDF's SHA-256 hash, without uploading the file. HR staff can read another employer's offer details only after the candidate grants consent, and every grant is logged. Fraud reports go through investigation, a public blacklist and an appeal process, and every business action lands in a tamper-evident audit chain. When configured, Gemini helps extract fields from letters; deterministic checks and authorized human reviewers determine the workflow outcome. Live model extraction still requires a recorded provider run. Private evidence reports now show source quotes/pages where located, compensation reconciliation, candidate-owned issuer comparisons and extraction provenance.
 
 ## Start here
 
@@ -44,16 +44,16 @@ OfferTrust is a web portal that lets students, companies and placement offices t
 
 Core workflows have automated evidence; hosted-provider checks have separate prerequisites.
 
-| Capability                                                   | Status                                         | Evidence or remaining check                                                  |
-| ------------------------------------------------------------ | ---------------------------------------------- | ---------------------------------------------------------------------------- |
-| PDF issuance, exact-file verification and offer lifecycle    | Implemented; automated checks recorded         | [Reviewer guide](docs/EVALUATION.md)                                         |
-| Field-level compensation consent and revocation              | Implemented; automated checks recorded         | [Security controls](docs/SECURITY.md)                                        |
-| Candidate discoverability                                    | Explicit opt-in; default private               | [Consent boundaries](docs/SECURITY.md)                                       |
-| Fraud, restrictions, appeals and audit                       | Implemented; automated checks recorded         | [Acceptance journey](docs/EVALUATION.md)                                     |
-| Firebase activation and recovery                             | Implemented; legacy recovery remains open      | [Release limitations](docs/RELEASE-HARDENING.md)                             |
-| Gemini extraction                                            | Adapter implemented; Production key configured | Live extraction not yet demonstrated; [configuration](docs/CONFIGURATION.md) |
-| Scanned-PDF OCR                                              | Bounded rasterization implemented              | Real scanned-file recognition on hosting pending                             |
-| Evidence quotes, richer compensation checks, near-duplicates | Planned enhancements                           | [Roadmap](docs/ROADMAP.md)                                                   |
+| Capability                                                | Status                                              | Evidence or remaining check                                                           |
+| --------------------------------------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| PDF issuance, exact-file verification and offer lifecycle | Implemented; automated checks recorded              | [Reviewer guide](docs/EVALUATION.md)                                                  |
+| Field-level compensation consent and revocation           | Implemented; automated checks recorded              | [Security controls](docs/SECURITY.md)                                                 |
+| Candidate discoverability                                 | Explicit opt-in; default private                    | [Consent boundaries](docs/SECURITY.md)                                                |
+| Fraud, restrictions, appeals and audit                    | Implemented; automated checks recorded              | [Acceptance journey](docs/EVALUATION.md)                                              |
+| Firebase activation and recovery                          | Google-proof legacy recovery implemented; opt-in UI | Provider setup and hosted validation required; [configuration](docs/CONFIGURATION.md) |
+| Gemini extraction                                         | Adapter implemented; Production key configured      | Live extraction not yet demonstrated; [configuration](docs/CONFIGURATION.md)          |
+| Scanned-PDF OCR                                           | Real local image-only fixture recognized            | Hosted worker/language-resource verification pending                                  |
+| Evidence quotes, compensation checks, near-duplicates     | Implemented with bounded candidate-local similarity | [Feature details and limits](docs/FEATURE-VALIDATION.md)                              |
 
 ## Contents
 
@@ -350,6 +350,7 @@ Generated from `src/app/api/**/route.ts` by `npm run docs:api` (`scripts/gen-api
 | POST   | `/api/auth/login`                  | PUBLIC                                       | Log in, set the session cookie                                                |
 | POST   | `/api/auth/logout`                 | ANY_AUTHENTICATED                            | Destroy the session                                                           |
 | GET    | `/api/auth/me`                     | ANY_AUTHENTICATED                            | Current user                                                                  |
+| POST   | `/api/auth/recover-identity`       | PUBLIC                                       | Recover legacy identity with app credentials and fresh verified Google proof  |
 | POST   | `/api/auth/register`               | PUBLIC                                       | Register as candidate, company admin or HR (HR joins a verified organization) |
 | POST   | `/api/auth/resend-verification`    | PUBLIC                                       | Credential-bound, rate-limited verification recovery                          |
 | POST   | `/api/auth/verify-email`           | PUBLIC                                       | Verify user email using a Firebase ID token                                   |

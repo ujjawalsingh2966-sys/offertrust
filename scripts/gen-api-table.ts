@@ -24,6 +24,8 @@ export const PURPOSES: Record<string, string> = {
   "POST /api/auth/register":
     "Register as candidate, company admin or HR (HR joins a verified organization)",
   "POST /api/auth/verify-email": "Verify user email using a Firebase ID token",
+  "POST /api/auth/recover-identity":
+    "Recover legacy identity with app credentials and fresh verified Google proof",
   "POST /api/auth/resend-verification": "Credential-bound, rate-limited verification recovery",
   "POST /api/auth/login": "Log in, set the session cookie",
   "POST /api/auth/logout": "Destroy the session",

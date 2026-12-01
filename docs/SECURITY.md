@@ -39,3 +39,9 @@ Required missing/invalid signatures return INTEGRITY_FAILED; restricted issuers 
 Audit triggers and chain/head validation resist mutation through normal database access. A privileged database operator with full system control is outside an absolute immutability guarantee; external signed checkpoints are planned. No public blockchain is implemented.
 
 PDF/OCR limits reduce resource exposure; processing is not a full separate-process sandbox. Similarity/forensics and AI output are advisory. Runtime extraction reliability, legacy identity recovery and hosted provider checks remain explicit limitations.
+
+## Legacy recovery and report privacy
+
+POST /api/auth/recover-identity requires the correct active application's credentials plus a recent verified Google Firebase ID token checked with revocation enabled. It rejects custom-provider, stale/future or mismatched-mailbox proofs. A row lock preserves the existing mapping; a unique UID prevents sharing one mapping across accounts. Recovery records an audit event, creates no session, and does not claim earlier offers until normal verified login.
+
+The report is returned only through existing owner/organization/admin detail or authorized review scopes. Candidate-owned issuer comparisons withhold another person's registered pay, and candidate-history similarity does not scan other people. Quotes and analysis metadata are private database fields, not separately encrypted JSON; PDF document bytes remain encrypted. Public verification and consent projections remain explicit whitelists. No broad cross-candidate similarity or full document sandbox is claimed.

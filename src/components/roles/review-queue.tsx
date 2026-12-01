@@ -1,3 +1,4 @@
+import { DocumentAnalysisView } from "./document-analysis";
 import { Alert, Card, EmptyState, Pagination, StatusBadge } from "@/components/ui";
 import { getDb } from "@/server/db/client";
 import type { SessionUser } from "@/server/services/session";
@@ -66,6 +67,7 @@ export async function ReviewQueue({
                 </summary>
                 <div className="mt-2 space-y-2">
                   <RiskSignals signals={it.riskSignals} />
+                  <DocumentAnalysisView report={it.analysisReport} />
                   {it.documentId ? (
                     <a href={`/api/documents/${it.documentId}`}>Open the uploaded letter (PDF)</a>
                   ) : null}

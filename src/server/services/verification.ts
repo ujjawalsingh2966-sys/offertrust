@@ -48,6 +48,7 @@ function list(
       ctcTotal: offers.ctcTotal,
       ctcFixed: offers.ctcFixed,
       ctcVariable: offers.ctcVariable,
+      analysisReport: offers.analysisReport,
       riskSignals: offers.riskSignals,
       extractionMethod: offers.extractionMethod,
       documentId: offers.documentId,

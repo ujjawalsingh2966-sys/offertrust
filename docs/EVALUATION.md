@@ -46,3 +46,9 @@ These are inspectable design choices, not a claim that every competitor lacks th
 ## Limits reviewers should retain
 
 [VALIDATION.md](VALIDATION.md) records CI scope. [ROADMAP.md](ROADMAP.md) lists unfinished work. Live Gemini output, hosted scanned-PDF recognition and legacy Firebase recovery are not certified by mocked provider tests or a green build. The code uses a single signing key; no external blockchain or certification is claimed.
+
+## Private document analysis
+
+Candidate offer detail and authorized review queues now include the persisted evidence report: original extracted values, located native-PDF quotes/pages, pay-period reconciliation and candidate-owned issuer-field differences. OCR quotes deliberately omit unconfirmed page numbers. AI fields that cannot be located are marked unlocated. Public verification and consent-shared payloads do not include the report.
+
+Similarity is advisory and bounded to the latest twenty reports in the same candidate's history. A re-save can flag similarity while remaining pending human review. It neither proves fraud nor reveals another candidate's text, compensation or record ID. Extraction provenance records fresh/cached AI versus rules and bounded fallback reasons.

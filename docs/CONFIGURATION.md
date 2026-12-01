@@ -29,7 +29,7 @@ Client and server configuration must refer to the same Firebase project.
 | FIREBASE_CLIENT_EMAIL            | Server service-account identity.                       |
 | FIREBASE_PRIVATE_KEY             | Server service-account private key; treat as a secret. |
 
-Authorize the intended app domain in Firebase. Production registration requires provider configuration; unverified users cannot gain sessions through missing-provider fallback. New provider UIDs bind to application IDs. Older unrelated UIDs require owner-verified recovery; see [release notes](RELEASE-HARDENING.md). Verify delivery with an authorized mailbox.
+Authorize the intended app domain in Firebase. Production registration requires provider configuration; unverified users cannot gain sessions through missing-provider fallback. New provider UIDs bind to application IDs. Legacy recovery now accepts the application password plus a recent verified Google Firebase login, checks revocation/disabled status, and stores a unique provider UID binding. Custom-token sessions cannot supply this independent proof. The optional login button requires NEXT_PUBLIC_FIREBASE_RECOVERY_GOOGLE_ENABLED=true and an enabled Google provider/authorized domain in Firebase. It defaults off until that setup is validated. Non-Google recovery remains open; see [feature validation](FEATURE-VALIDATION.md). Verify delivery with an authorized mailbox.
 
 A callback page without an action code does not certify mailbox ownership. Verified login, not registration alone, attaches unclaimed email-matching offers.
 
@@ -50,3 +50,9 @@ The recorded Preview has only APP_URL and GEMINI_API_KEY. That is insufficient f
 ## Fictional demo data
 
 Use [DEMO.md](DEMO.md) for the guarded disposable E2E database. SEED_PASSWORD and SMOKE_PASSWORD are operator variables for synthetic fixtures, not published live credentials. Never seed/reset the live service to make a demo or check pass.
+
+## Fictional extraction probes
+
+Run `npm run validate:ocr` to generate an image-only fictional PDF, assert it has no native text, and recognize its known company/amount with real Tesseract. It writes no fixture to the repository and uses the OS temporary directory for language caching.
+
+`npm run validate:gemini` generates a fictional native PDF and checks real extracted role/CTC if GEMINI_API_KEY is securely available to that operator process. It prints only bounded status/model metadata, never the key or raw provider errors. A Sensitive Vercel key is not automatically available to a local process. Do not paste it into chat or copy production data for this probe.

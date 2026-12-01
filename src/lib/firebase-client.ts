@@ -56,3 +56,21 @@ export async function applyEmailVerificationCode(oobCode: string): Promise<boole
   await applyActionCode(auth, oobCode);
   return true;
 }
+
+/** Independent Google login, opt-in only; never reuse a server-minted custom session. */
+export async function recoveryProofFromGoogle(): Promise<string> {
+  const auth = await getClientAuth();
+  if (!auth) throw new Error("Recovery provider unavailable");
+  const { GoogleAuthProvider, signInWithPopup, signOut, setPersistence, inMemoryPersistence } =
+    await import("firebase/auth");
+  await signOut(auth);
+  await setPersistence(auth, inMemoryPersistence);
+  try {
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: "select_account" });
+    const credential = await signInWithPopup(auth, provider);
+    return await credential.user.getIdToken(true);
+  } finally {
+    await signOut(auth).catch(() => {});
+  }
+}

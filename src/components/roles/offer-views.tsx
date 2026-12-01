@@ -1,3 +1,4 @@
+import { DocumentAnalysisView } from "./document-analysis";
 import type { ReactNode } from "react";
 import type { RiskSignalRecord } from "../../server/db/schema/offers";
 import type { LifecycleStatus } from "../../server/domain/lifecycle";
@@ -173,6 +174,7 @@ export function OfferDetail({
         {o.documentId ? <a href={`/api/documents/${o.documentId}`}>Download letter (PDF)</a> : null}
         {side ? <TransitionButtons o={o} side={side} /> : null}
       </Card>
+      <DocumentAnalysisView report={o.analysisReport} />
       {o.rejectionReason ? (
         <Card>
           <h2 className="text-lg font-bold">Why this was rejected</h2>

@@ -1,10 +1,16 @@
 import { createHash } from "node:crypto";
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import type { Db } from "../db/client";
 import { users } from "../db/schema/identity";
 import { blacklistEntries } from "../db/schema/fraud";
 import { offers, offerStatusHistory, type RiskSignalRecord } from "../db/schema/offers";
 import { orgMemberships, organizations } from "../db/schema/organizations";
+import { reconcileCompensation } from "../domain/compensation-report";
+import {
+  buildDocumentAnalysis,
+  similarity,
+  type ExtractionProvenance,
+} from "../domain/document-analysis";
 import { generateOfferCode } from "../domain/offer-code";
 import { detectMetadataTampering, detectWhiteout } from "../domain/pdf-forensics";
 import { FREE_EMAIL_DOMAINS } from "../domain/risk-patterns";
@@ -12,7 +18,7 @@ import { analyzeRisk, makeRiskSignal, type RiskSignal } from "../domain/risk-sig
 import { extractByRules } from "../domain/rule-extractor";
 import { AppError } from "../http/errors";
 import { DEFAULT_GEMINI_MODEL, type GeminiDeps } from "../integrations/gemini-extractor";
-import { PDF_MAX_BYTES, PdfTextError, extractPdfText } from "../integrations/pdf-text";
+import { PDF_MAX_BYTES, PdfTextError, extractPdfPages } from "../integrations/pdf-text";
 import { appendAudit } from "./audit";
 import { assertNotBlacklisted } from "./blacklist-guard";
 import { extractWithCache } from "./extraction-cache";
@@ -93,8 +99,11 @@ export async function processUpload(
   if (mine[0]) return toOutcome(mine[0], false);
 
   let text: string;
+  let pages: string[];
+  let textSource: "PDF_TEXT" | "OCR" = "PDF_TEXT";
   try {
-    text = await extractPdfText(bytes);
+    pages = await extractPdfPages(bytes);
+    text = pages.join("\n");
   } catch (e) {
     if (e instanceof PdfTextError)
       throw new AppError("VALIDATION_ERROR", "File is not a readable PDF");
@@ -103,7 +112,11 @@ export async function processUpload(
   if (text.trim().length < 50) {
     const { ocrPdfBytes } = await import("../integrations/ocr");
     const ocrText = await ocrPdfBytes(bytes);
-    if (ocrText.length > text.trim().length) text = ocrText;
+    if (ocrText.length > text.trim().length) {
+      text = ocrText;
+      pages = [ocrText];
+      textSource = "OCR";
+    }
   }
   const rules = extractByRules(text);
 
@@ -132,17 +145,42 @@ export async function processUpload(
   let model: string | null = null;
   let fields = rules;
   let routedOrgId: string | null = null;
+  const provenance: ExtractionProvenance = {
+    method: "NOT_NEEDED",
+    model: null,
+    cacheHit: false,
+    failure: null,
+  };
   if (!verdict) {
-    const ai = deps.gemini?.apiKey ? await extractWithCache(db, bytes, hash, deps.gemini) : null;
+    provenance.method = "RULES";
+    provenance.failure = deps.gemini?.apiKey ? null : "NOT_CONFIGURED";
+    const ai = deps.gemini?.apiKey
+      ? await extractWithCache(db, bytes, hash, {
+          ...deps.gemini,
+          onFailure: (reason) => {
+            provenance.failure = reason;
+          },
+        })
+      : null;
     if (ai) {
       method = "AI";
       model = deps.gemini?.model || DEFAULT_GEMINI_MODEL;
+      provenance.method = "AI";
+      provenance.model = model;
+      provenance.cacheHit = ai.cacheHit ?? false;
       fields = {
         ...rules,
         ...ai.extraction,
         issuerEmails: [...new Set([...rules.issuerEmails, ...ai.extraction.issuerEmails])],
       };
     } else method = "RULES";
+
+    const pay = reconcileCompensation(pages!);
+    if (pay.fixed.annual !== null && fields.fixed === pay.fixed.amount)
+      fields.fixed = pay.fixed.annual;
+    if (pay.variable.annual !== null && fields.variable === pay.variable.amount)
+      fields.variable = pay.variable.annual;
+    if (pay.total.annual !== null && fields.ctc === pay.total.amount) fields.ctc = pay.total.annual;
 
     const verified = await db
       .select()
@@ -196,6 +234,41 @@ export async function processUpload(
     routedOrgId = matched?.id ?? null;
   }
 
+  const analysisReport = buildDocumentAnalysis(pages!, fields, textSource, provenance);
+  analysisReport.issuerComparison.status = rules.offerCode ? "UNAVAILABLE" : "NO_REFERENCE";
+  if (rules.offerCode) {
+    const [registered] = await db
+      .select()
+      .from(offers)
+      .where(
+        and(
+          eq(offers.source, "ISSUED"),
+          eq(offers.publicCode, rules.offerCode),
+          sql`(${offers.candidateId} = ${actor.id} OR lower(${offers.candidateEmail}) = ${email})`,
+        ),
+      )
+      .limit(1);
+    if (registered) {
+      analysisReport.issuerComparison.status = "REGISTERED_RECORD";
+      analysisReport.issuerComparison.differences = [
+        { field: "roleTitle", registered: registered.roleTitle, submitted: fields.roleTitle },
+        { field: "ctc", registered: registered.ctcTotal, submitted: fields.ctc },
+        { field: "fixed", registered: registered.ctcFixed, submitted: fields.fixed },
+        { field: "variable", registered: registered.ctcVariable, submitted: fields.variable },
+      ].filter((x) => x.registered !== x.submitted);
+    }
+  }
+  // Bound the candidate-local scan. Never disclose another candidate's text or identity.
+  const previous = await db
+    .select({ report: offers.analysisReport })
+    .from(offers)
+    .where(eq(offers.candidateId, actor.id))
+    .orderBy(desc(offers.createdAt))
+    .limit(20);
+  analysisReport.nearDuplicate = previous.some(
+    ({ report }) => report && similarity(analysisReport.identity, report.identity) >= 0.8,
+  );
+
   const critical = signals.filter((s) => s.severity === "CRITICAL");
   const status = critical.length ? "REJECTED" : "PENDING_VERIFICATION";
   const routed = status === "PENDING_VERIFICATION" ? routedOrgId : null;
@@ -244,6 +317,7 @@ export async function processUpload(
         letterHash: hash,
         extractionMethod: method,
         extractionModel: model,
+        analysisReport,
         riskSignals: signals,
         referencedCode: rules.offerCode,
         rejectionReason: critical.length ? critical.map((s) => s.explanation).join(" ") : null,

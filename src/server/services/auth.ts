@@ -12,6 +12,7 @@ import {
   isFirebaseConfigured,
   isFirebaseEmailVerified,
   verifyFirebaseEmailToken,
+  verifyRecoveryIdentity,
 } from "../integrations/firebase-admin";
 import {
   PASSWORD_MAX,
@@ -233,7 +234,11 @@ export async function login(
   if (process.env.NODE_ENV === "production" && !row.emailVerified && !isFirebaseConfigured())
     throw new AppError("FORBIDDEN", "Email verification is temporarily unavailable");
   if (isFirebaseConfigured() && !row.emailVerified) {
-    const verifiedInFirebase = await isFirebaseEmailVerified(row.email, row.id).catch(() => false);
+    const verifiedInFirebase = await isFirebaseEmailVerified(
+      row.email,
+      row.id,
+      row.firebaseUid,
+    ).catch(() => false);
     if (!verifiedInFirebase) {
       throw new AppError("FORBIDDEN", "Please verify your email before signing in");
     }
@@ -347,13 +352,64 @@ export async function resendVerification(db: Db, input: z.infer<typeof loginSche
     throw new AppError("UNAUTHENTICATED", GENERIC_LOGIN_ERROR);
   if (!isFirebaseConfigured())
     throw new AppError("FORBIDDEN", "Email verification is temporarily unavailable");
-  const firebaseCustomToken = await createVerificationCustomToken(row.email, row.id).catch(
-    () => null,
-  );
+  const firebaseCustomToken = await createVerificationCustomToken(
+    row.email,
+    row.id,
+    row.firebaseUid,
+  ).catch(() => null);
   if (!firebaseCustomToken)
     throw new AppError(
       "FORBIDDEN",
       "Verification recovery is unavailable. Contact support; your account is preserved.",
     );
   return { firebaseCustomToken };
+}
+
+export const recoverIdentitySchema = loginSchema.extend({ idToken: z.string().min(1).max(8192) });
+export async function recoverIdentity(db: Db, input: z.infer<typeof recoverIdentitySchema>) {
+  const budget = await rateLimit(
+    db,
+    `verificationResend:email:${input.email}`,
+    "verificationResend",
+  );
+  if (!budget.allow)
+    throw new AppError("RATE_LIMITED", "Too many verification requests", {
+      retryAfterSeconds: budget.retryAfterSeconds,
+    });
+  const [row] = await db
+    .select()
+    .from(users)
+    .where(sql`lower(${users.email}) = ${input.email}`);
+  const valid = row
+    ? await verifyPassword(row.passwordHash, input.password)
+    : await verifyDummy(input.password);
+  if (!row || !valid || row.status !== "ACTIVE")
+    throw new AppError("UNAUTHENTICATED", GENERIC_LOGIN_ERROR);
+  const uid = await verifyRecoveryIdentity(input.idToken, row.email);
+  if (!uid || (row.firebaseUid && row.firebaseUid !== uid))
+    throw new AppError("FORBIDDEN", "Independent recent mailbox ownership proof required");
+  await db.transaction(async (tx) => {
+    const [locked] = await tx.select().from(users).where(eq(users.id, row.id)).for("update");
+    if (
+      !locked ||
+      locked.status !== "ACTIVE" ||
+      locked.passwordHash !== row.passwordHash ||
+      (locked.firebaseUid && locked.firebaseUid !== uid)
+    )
+      throw new AppError("CONFLICT", "Account changed; retry recovery");
+    const [bound] = await tx.select({ id: users.id }).from(users).where(eq(users.firebaseUid, uid));
+    if (bound && bound.id !== row.id) throw new AppError("CONFLICT", "Identity already bound");
+    await tx
+      .update(users)
+      .set({ firebaseUid: uid, emailVerified: true })
+      .where(eq(users.id, row.id));
+    await appendAudit(tx, {
+      actorId: row.id,
+      actorRole: row.role,
+      action: "IDENTITY_RECOVERED",
+      targetType: "user",
+      targetId: row.id,
+    });
+  });
+  return { recovered: true };
 }

@@ -6,6 +6,7 @@ export const cases: Array<{
   roles: UserRole[] | "PUBLIC" | "ANY_AUTHENTICATED";
 }> = [
   { method: "POST", path: "/api/auth/register", roles: "PUBLIC" },
+  { method: "POST", path: "/api/auth/recover-identity", roles: "PUBLIC" },
   { method: "POST", path: "/api/auth/resend-verification", roles: "PUBLIC" },
   { method: "POST", path: "/api/auth/verify-email", roles: "PUBLIC" },
   { method: "POST", path: "/api/auth/login", roles: "PUBLIC" },

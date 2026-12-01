@@ -16,7 +16,10 @@ const hasPdfMagic = (b: Uint8Array): boolean =>
   b.length >= 4 && b[0] === 0x25 && b[1] === 0x50 && b[2] === 0x44 && b[3] === 0x46; // "%PDF"
 
 /** Text of the first `maxPages` pages, joined by newlines. Throws PdfTextError for non-PDF, oversized or unparsable input. */
-export async function extractPdfText(bytes: Uint8Array, maxPages = PDF_MAX_PAGES): Promise<string> {
+export async function extractPdfPages(
+  bytes: Uint8Array,
+  maxPages = PDF_MAX_PAGES,
+): Promise<string[]> {
   if (bytes.length > PDF_MAX_BYTES || !hasPdfMagic(bytes)) throw new PdfTextError();
   try {
     // unpdf transfers the buffer to its worker, so hand it a copy.
@@ -36,11 +39,15 @@ export async function extractPdfText(bytes: Uint8Array, maxPages = PDF_MAX_PAGES
         );
         page.cleanup();
       }
-      return pages.join("\n");
+      return pages;
     } finally {
       await pdf.loadingTask.destroy();
     }
   } catch {
     throw new PdfTextError();
   }
+}
+
+export async function extractPdfText(bytes: Uint8Array, maxPages = PDF_MAX_PAGES): Promise<string> {
+  return (await extractPdfPages(bytes, maxPages)).join("\n");
 }

@@ -1,4 +1,5 @@
 // Bounded server-side PDF rasterization followed by Tesseract image recognition.
+import { tmpdir } from "node:os";
 import { createWorker } from "tesseract.js";
 import { getDocumentProxy, renderPageAsImage } from "unpdf";
 import { PDF_MAX_BYTES, PDF_MAX_PAGES } from "./pdf-text";
@@ -19,7 +20,7 @@ export async function ocrPdfBytes(pdfBytes: Uint8Array): Promise<string> {
     try {
       pdf = await getDocumentProxy(new Uint8Array(pdfBytes));
       if (expired || pdf.numPages > PDF_MAX_PAGES) return "";
-      worker = await createWorker("eng");
+      worker = await createWorker("eng", undefined, { cachePath: tmpdir() });
       if (expired) {
         await worker.terminate();
         return "";

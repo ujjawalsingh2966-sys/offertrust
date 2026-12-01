@@ -26,7 +26,9 @@
     "db:migrate": "node --env-file-if-exists=.env src/server/db/migrate.ts",
     "migrate": "npm run db:migrate",
     "vercel-build": "node src/server/db/migrate.ts --if-deploy && next build",
-    "smoke": "node --env-file-if-exists=.env scripts/smoke.ts"
+    "smoke": "node --env-file-if-exists=.env scripts/smoke.ts",
+    "validate:ocr": "node --import tsx scripts/validate-ocr.ts",
+    "validate:gemini": "node --import tsx scripts/validate-gemini.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "0.6.1",
