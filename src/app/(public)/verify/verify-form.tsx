@@ -1,6 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
+import { Alert, Button, Card, controlClass } from "@/components/ui";
 
 type Result = {
   status:
@@ -19,18 +21,46 @@ type Result = {
 };
 
 // Status is conveyed by icon and text, never by colour alone.
-const LABEL: Record<Result["status"], { icon: string; text: string }> = {
-  KEY_REVOKED: { icon: "⚠", text: "Signing key revoked. Do not rely on this signature." },
-  INTEGRITY_FAILED: { icon: "⚠", text: "Integrity check failed. Do not rely on this record." },
-  RESTRICTED: { icon: "⚠", text: "Issuer restricted. This offer cannot be trusted as verified." },
-  VERIFIED: { icon: "✔", text: "Verified: this letter matches the issuer's record." },
-  EXPIRED: { icon: "⏲", text: "Expired: the letter is genuine but its offer period has ended." },
-  REJECTED: { icon: "✖", text: "Rejected: this letter was reviewed and rejected." },
+const LABEL: Record<
+  Result["status"],
+  { icon: string; tone: "success" | "warning" | "danger" | "info"; text: string }
+> = {
+  KEY_REVOKED: {
+    icon: "⚠",
+    tone: "danger",
+    text: "Signing key revoked. Do not rely on this signature.",
+  },
+  INTEGRITY_FAILED: {
+    icon: "⚠",
+    tone: "danger",
+    text: "Integrity check failed. Do not rely on this record.",
+  },
+  RESTRICTED: {
+    icon: "⚠",
+    tone: "danger",
+    text: "Issuer restricted. This offer cannot be trusted as verified.",
+  },
+  VERIFIED: {
+    icon: "✔",
+    tone: "success",
+    text: "Verified: this letter matches the issuer's record.",
+  },
+  EXPIRED: {
+    icon: "⏲",
+    tone: "warning",
+    text: "Expired: the letter is genuine but its offer period has ended.",
+  },
+  REJECTED: { icon: "✖", tone: "danger", text: "Rejected: this letter was reviewed and rejected." },
   CODE_HASH_MISMATCH: {
     icon: "⚠",
+    tone: "danger",
     text: "Document does not match the issued record. Treat it as altered.",
   },
-  NOT_REGISTERED: { icon: "?", text: "Not registered: no issuer has registered this letter." },
+  NOT_REGISTERED: {
+    icon: "?",
+    tone: "warning",
+    text: "Not registered: no issuer has registered this letter.",
+  },
 };
 
 async function sha256Hex(file: File): Promise<string> {
@@ -39,6 +69,8 @@ async function sha256Hex(file: File): Promise<string> {
 }
 
 export function VerifyForm({ initialCode = "" }: { initialCode?: string }) {
+  const [code, setCode] = useState(initialCode);
+  const [fileName, setFileName] = useState("");
   const [message, setMessage] = useState("");
   const [result, setResult] = useState<Result | null>(null);
   const [busy, setBusy] = useState(false);
@@ -49,8 +81,8 @@ export function VerifyForm({ initialCode = "" }: { initialCode?: string }) {
     const form = new FormData(e.currentTarget);
     const file = form.get("file");
     const hasFile = file instanceof File && file.size > 0;
-    const code = String(form.get("code") ?? "").trim();
-    if (!hasFile && !code) {
+    const trimmedCode = code.trim();
+    if (!hasFile && !trimmedCode) {
       setResult(null);
       setMessage("Enter an offer code or choose a PDF file.");
       return;
@@ -70,7 +102,7 @@ export function VerifyForm({ initialCode = "" }: { initialCode?: string }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...(hasFile && { sha256: await sha256Hex(file) }),
-          ...(code && { code }),
+          ...(trimmedCode && { code: trimmedCode }),
         }),
       });
       if (res.status === 429) return setMessage("Too many checks. Please wait a few minutes.");
@@ -85,77 +117,141 @@ export function VerifyForm({ initialCode = "" }: { initialCode?: string }) {
     }
   }
 
+  const tone =
+    result && result.signatureValid === false
+      ? "danger"
+      : result
+        ? LABEL[result.status].tone
+        : "info";
+
+  const headline = result
+    ? result.signatureValid === false
+      ? "Warning: the record has an invalid digital signature. Do not rely on it."
+      : result.status === "VERIFIED" && !checkedFile
+        ? "Verified record: this offer code is registered. Select your PDF to check its contents."
+        : LABEL[result.status].text
+    : "";
+
   return (
-    <form onSubmit={onSubmit} className="mt-6 space-y-4">
-      <div>
-        <label htmlFor="file" className="block text-sm font-medium">
-          Offer letter (PDF)
-        </label>
-        <input
-          id="file"
-          name="file"
-          type="file"
-          accept="application/pdf"
-          className="mt-1 block w-full text-sm"
-        />
-      </div>
-      <div>
-        <label htmlFor="code" className="block text-sm font-medium">
-          Offer code (optional)
-        </label>
-        <input
-          id="code"
-          name="code"
-          defaultValue={initialCode}
-          type="text"
-          maxLength={40}
-          placeholder="OT-2025-ABCD-EF12"
-          className="mt-1 block min-h-11 w-full rounded border border-gray-400 px-2 py-1 text-sm"
-        />
-      </div>
-      <button
-        type="submit"
-        disabled={busy}
-        className="min-h-11 rounded bg-gray-900 px-4 py-2 text-sm text-white disabled:opacity-60"
-      >
-        Verify
-      </button>
-      <div aria-live="polite" role="status" className="text-sm">
-        {message}
-        {result && (
-          <div className="rounded border border-gray-400 p-3">
-            <p className="font-medium">
-              <span aria-hidden="true">{LABEL[result.status].icon} </span>
-              {result.signatureValid === false
-                ? "Warning: the record has an invalid digital signature. Do not rely on it."
-                : result.status === "VERIFIED" && !checkedFile
-                  ? "Verified record: this offer code is registered. Select your PDF to check its contents."
-                  : LABEL[result.status].text}
+    <Card className="rounded-xl p-6">
+      <form onSubmit={onSubmit} className="space-y-5">
+        <div>
+          <label htmlFor="file" className="mb-1.5 block font-semibold text-text">
+            Offer letter (PDF)
+          </label>
+          <div className="rounded-lg border border-dashed border-border-strong bg-bg p-4">
+            <input
+              id="file"
+              name="file"
+              type="file"
+              accept="application/pdf"
+              onChange={(e) => setFileName(e.target.files?.[0]?.name ?? "")}
+              className="block w-full cursor-pointer text-sm text-text-muted file:mr-4 file:min-h-11 file:cursor-pointer file:rounded-md file:border file:border-border-strong file:bg-surface file:px-4 file:py-2 file:text-sm file:font-semibold file:text-text hover:file:bg-bg"
+            />
+            <p className="mt-2 text-xs text-text-muted">
+              {fileName
+                ? `Selected: ${fileName} (SHA-256 computed locally in your browser)`
+                : "Optional if checking by code alone. Max 4 MB · Never uploaded."}
             </p>
-            {result.issuer && (
-              <p className="mt-2">
-                Issuer: {result.issuer.name}
-                {result.issuer.blacklisted &&
-                  (result.issuer.underAppeal
-                    ? " (on the blacklist, under appeal)"
-                    : " (on the blacklist)")}
-              </p>
-            )}
-            {result.role && <p>Role: {result.role}</p>}
-            {result.issuedOn && <p>Issued on: {result.issuedOn}</p>}
-            {result.signatureValid !== undefined && (
-              <p>Digital signature: {result.signatureValid ? "valid" : "invalid"}</p>
-            )}
-            {result.status === "NOT_REGISTERED" && (
-              <p className="mt-2">
-                <a className="underline" href="/report">
-                  Report suspected fraud
-                </a>
-              </p>
-            )}
           </div>
-        )}
-      </div>
-    </form>
+        </div>
+
+        <div>
+          <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+            <label htmlFor="code" className="font-semibold text-text">
+              Offer code (optional)
+            </label>
+            <Button
+              type="button"
+              variant="ghost"
+              className="min-h-0 px-2 py-1 text-xs font-medium"
+              onClick={() => setCode("OT-2025-7K3M-Q9XA")}
+            >
+              Fill sample OT-2025-7K3M-Q9XA
+            </Button>
+          </div>
+          <input
+            id="code"
+            name="code"
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            type="text"
+            maxLength={40}
+            placeholder="OT-2025-ABCD-EF12"
+            className={`${controlClass} font-mono`}
+          />
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3 pt-1">
+          <Button type="submit" disabled={busy}>
+            {busy ? "Verifying…" : "Verify"}
+          </Button>
+          {code || fileName ? (
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={busy}
+              onClick={() => {
+                setCode("");
+                setFileName("");
+                setResult(null);
+                setMessage("");
+              }}
+            >
+              Clear
+            </Button>
+          ) : null}
+        </div>
+
+        <div aria-live="polite" role="status" className="pt-2">
+          {message && !result ? <Alert tone="info" title={message} /> : null}
+          {result ? (
+            <Alert tone={tone} title={headline}>
+              <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
+                {result.issuer ? (
+                  <div>
+                    <dt className="text-xs font-semibold uppercase tracking-wide">Issuer</dt>
+                    <dd className="font-medium">
+                      {result.issuer.name}
+                      {result.issuer.blacklisted &&
+                        (result.issuer.underAppeal
+                          ? " (on the blacklist, under appeal)"
+                          : " (on the blacklist)")}
+                    </dd>
+                  </div>
+                ) : null}
+                {result.role ? (
+                  <div>
+                    <dt className="text-xs font-semibold uppercase tracking-wide">Role</dt>
+                    <dd className="font-medium">{result.role}</dd>
+                  </div>
+                ) : null}
+                {result.issuedOn ? (
+                  <div>
+                    <dt className="text-xs font-semibold uppercase tracking-wide">Issued on</dt>
+                    <dd className="font-mono">{result.issuedOn}</dd>
+                  </div>
+                ) : null}
+                {result.signatureValid !== undefined ? (
+                  <div>
+                    <dt className="text-xs font-semibold uppercase tracking-wide">
+                      Digital signature
+                    </dt>
+                    <dd className="font-mono">{result.signatureValid ? "valid" : "invalid"}</dd>
+                  </div>
+                ) : null}
+              </dl>
+              {result.status === "NOT_REGISTERED" ? (
+                <p className="mt-3">
+                  <Link href="/report" className="font-semibold underline">
+                    Report suspected fraud
+                  </Link>
+                </p>
+              ) : null}
+            </Alert>
+          ) : null}
+        </div>
+      </form>
+    </Card>
   );
 }

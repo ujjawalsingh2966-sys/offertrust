@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { VerifyForm } from "../verify-form";
+import { VerifyView } from "../verify-view";
 
 export const metadata: Metadata = { title: "Verify an offer letter" };
 
@@ -13,14 +13,5 @@ function decodeCode(raw: string): string {
 
 export default async function VerifyCodePage({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
-  return (
-    <div className="max-w-xl">
-      <h1 className="text-2xl font-semibold">Verify an offer letter</h1>
-      <p className="mt-2 text-sm text-text-muted">
-        Enter an offer code to check its record, or choose your PDF to verify the exact document.
-        The PDF fingerprint is computed in your browser; the file itself is never uploaded.
-      </p>
-      <VerifyForm initialCode={decodeCode(code)} />
-    </div>
-  );
+  return <VerifyView initialCode={decodeCode(code)} />;
 }
